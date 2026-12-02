@@ -59,6 +59,8 @@ void main() {
     expect(read('windows/runner/main.cpp'), contains('L"other"'));
     expect(read('windows/runner/Runner.rc'), allOf(contains('"other.exe"'), isNot(contains('"deberc'))));
     expect(read('ios/Runner/Info.plist'), allOf(contains('<string>Other</string>'), contains('<string>other</string>')));
+    expect(read('ios/Runner/en.lproj/InfoPlist.strings'), contains('CFBundleDisplayName = "Other";'));
+    expect(read('ios/Runner/uk.lproj/InfoPlist.strings'), contains('CFBundleDisplayName = "Інша";'));
     for (final path in ['ios/Runner.xcodeproj/project.pbxproj', 'macos/Runner.xcodeproj/project.pbxproj']) {
       expect(read(path), allOf(contains('org.example.other.RunnerTests;'), isNot(contains('app.tallycards.deberc'))));
     }
