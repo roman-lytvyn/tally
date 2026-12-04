@@ -140,11 +140,12 @@ class _GameScreenState extends State<GameScreen> {
         if (newRoundButton) _buildNewRound(),
       ],
     );
-    // A phone on its side has little height: a large system font is held back
-    // here, so the history stays in view under the score.
-    return _shortWindow
-        ? MediaQuery.withClampedTextScaling(maxScaleFactor: 1.1, child: column)
-        : column;
+    // A phone on its side has little height: the type is set a step smaller
+    // and a large system font is held back, so the history stays in view.
+    if (!_shortWindow) return column;
+    final media = MediaQuery.of(context);
+    final scale = (media.textScaler.scale(14) / 14).clamp(0.0, 1.1) * 0.9;
+    return MediaQuery(data: media.copyWith(textScaler: TextScaler.linear(scale)), child: column);
   });
 
   /// [child] drawn [factor] times larger across the full width.
@@ -169,7 +170,7 @@ class _GameScreenState extends State<GameScreen> {
     final screenWidth = math.min(MediaQuery.sizeOf(context).width, maxWideAppWidth);
     final usable = screenWidth - MediaQuery.paddingOf(context).horizontal;
     final width = short
-        ? (usable * 0.6).clamp(_entryTwoPaneWidth, 680.0)
+        ? (usable * 0.58).clamp(_entryTwoPaneWidth, 680.0)
         : (screenWidth * 0.44).clamp(_entryMinWidth, 560.0);
     return SizedBox(
       width: width,
@@ -454,7 +455,7 @@ class _GameScreenState extends State<GameScreen> {
     }
 
     return ListView.builder(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+      padding: EdgeInsets.symmetric(horizontal: _shortWindow ? 12 : 18, vertical: 8),
       itemCount: rounds.length,
       itemBuilder: (_, idx) {
         final index = rounds.length - 1 - idx;
@@ -465,7 +466,7 @@ class _GameScreenState extends State<GameScreen> {
           onTap: () => _openEntry(index),
           child: Container(
             margin: EdgeInsets.only(bottom: _shortWindow ? 4 : 6),
-            padding: EdgeInsets.symmetric(horizontal: 10, vertical: _shortWindow ? 4 : 10),
+            padding: EdgeInsets.symmetric(horizontal: _shortWindow ? 8 : 10, vertical: _shortWindow ? 4 : 10),
             decoration: BoxDecoration(
               color: selected ? t.accDim : t.surf,
               border: Border.all(color: selected ? t.accBdr : t.bdr),
@@ -486,7 +487,7 @@ class _GameScreenState extends State<GameScreen> {
                     if (i > 0) Container(
                         key: ValueKey('divider.$index.$i'),
                         width: 1, color: t.bdr,
-                        margin: const EdgeInsets.symmetric(horizontal: 5, vertical: 1)),
+                        margin: EdgeInsets.symmetric(horizontal: _shortWindow ? 3 : 5, vertical: 1)),
                     Expanded(child: _roundScore(r, earned, i, index)),
                   ],
                   SizedBox(
@@ -507,8 +508,8 @@ class _GameScreenState extends State<GameScreen> {
 
   // With three sides the round number and the deal value get only what they need,
   // so the sides' columns take the rest of the row.
-  double get _numberWidth => sides > 2 || _shortWindow ? 34 : 54;
-  double get _metaWidth => _shortWindow ? 46 : 54;
+  double get _numberWidth => _shortWindow ? 26 : sides > 2 ? 34 : 54;
+  double get _metaWidth => _shortWindow ? 40 : 54;
 
   Widget _roundMeta(Round r) => Row(
     mainAxisSize: MainAxisSize.min,
@@ -567,31 +568,39 @@ class _GameScreenState extends State<GameScreen> {
           )
         : points;
     // Badges go on a line of their own under the points, so the points keep
-    // the same size and position in every row.
+    // the same size and position in every row. On a short window the rows stay
+    // low instead, and the badges stand beside the points.
+    final beside = _shortWindow;
     final extras = <Widget>[
-      if (eggs) _badge(strings.badgeEggs, t.egg, t.eggDim, key: ValueKey('eggs.$i')),
+      if (eggs) _badge(strings.badgeEggs, t.egg, t.eggDim, key: ValueKey('eggs.$i'),
+          fontSize: beside ? 10 : 11, hPad: beside ? 5 : 8),
       if (baitPenalty > 0)
-        _badge('−$baitPenalty', t.danger, t.dangerDim, key: ValueKey('baitPenalty.$index.$i')),
+        _badge('−$baitPenalty', t.danger, t.dangerDim, key: ValueKey('baitPenalty.$index.$i'),
+            hPad: beside ? 5 : 8),
       if (noTricksPenalty > 0)
-        _badge(strings.badgeNoTricks(noTricksPenalty), t.danger, t.dangerDim, key: ValueKey('noTricks.$index.$i')),
+        _badge(strings.badgeNoTricks(noTricksPenalty), t.danger, t.dangerDim, key: ValueKey('noTricks.$index.$i'),
+            hPad: beside ? 5 : 8),
     ];
+    final badges = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [for (var k = 0; k < extras.length; k++) ...[if (k > 0) gap, extras[k]]],
+    );
     return Align(
       child: FittedBox(
         fit: BoxFit.scaleDown,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            marked,
-            if (extras.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [for (var k = 0; k < extras.length; k++) ...[if (k > 0) gap, extras[k]]],
-                ),
+        child: beside
+            ? Row(mainAxisSize: MainAxisSize.min, children: [
+                marked,
+                // The ♠ hangs outside the points, so the badge starts past it.
+                if (extras.isNotEmpty) ...[SizedBox(width: taker && !baited ? 11 : 4), badges],
+              ])
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  marked,
+                  if (extras.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: badges),
+                ],
               ),
-          ],
-        ),
       ),
     );
   }
