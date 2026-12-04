@@ -65,7 +65,7 @@ const _en = [
   RulesSection('Keeping the score in the app', [
     'After each deal tap "New round", pick the playing side, count the roem and type the points of one side; the '
         'app works out the rest, spots nat and keeps track of who deals.',
-    'Tap any deal in the history to correct or delete it, and ↶ to undo the last one.',
+    'Tap any deal in the history to correct or delete it, and ↩︎ to undo the last one.',
   ]),
 ];
 
@@ -124,7 +124,7 @@ const _nl = [
   RulesSection('De stand bijhouden in de app', [
     'Tik na elk spel op „Nieuw spel”, kies de spelende partij, tel de roem en vul de punten van één partij in; de '
         'app rekent de rest uit, ziet wanneer iemand nat gaat en houdt bij wie er geeft.',
-    'Tik op een spel in de lijst om het te verbeteren of te verwijderen, en op ↶ om het laatste ongedaan te maken.',
+    'Tik op een spel in de lijst om het te verbeteren of te verwijderen, en op ↩︎ om het laatste ongedaan te maken.',
   ]),
 ];
 
@@ -181,7 +181,7 @@ const _uk = [
   RulesSection('Як вести рахунок у застосунку', [
     'Після кожної роздачі натисни «Нова роздача», обери гравчу сторону, порахуй роем і введи очки однієї сторони; '
         'решту застосунок порахує сам, помітить нат і стежитиме, хто роздає.',
-    'Торкнися будь-якої роздачі в історії, щоб виправити чи видалити її, а ↶ скасовує останню.',
+    'Торкнися будь-якої роздачі в історії, щоб виправити чи видалити її, а ↩︎ скасовує останню.',
   ]),
 ];
 
@@ -241,7 +241,7 @@ const _fr = [
   RulesSection('Tenir le score dans l\'application', [
     'Après chaque donne, touchez « Nouvelle donne », choisissez le camp qui joue, comptez le roem et saisissez les '
         'points d\'un camp ; l\'application calcule le reste, voit le nat et sait qui donne.',
-    'Touchez une donne de l\'historique pour la corriger ou la supprimer, et ↶ pour annuler la dernière.',
+    'Touchez une donne de l\'historique pour la corriger ou la supprimer, et ↩︎ pour annuler la dernière.',
   ]),
 ];
 
@@ -299,7 +299,7 @@ const _bg = [
   RulesSection('Как се води резултатът в приложението', [
     'След всяка раздача натиснете „Нова раздача", изберете играещата страна, пребройте роема и въведете точките на '
         'едната страна; приложението изчислява останалото, разпознава нат и следи кой раздава.',
-    'Докоснете която и да е раздача в историята, за да я поправите или изтриете, и ↶, за да отмените последната.',
+    'Докоснете която и да е раздача в историята, за да я поправите или изтриете, и ↩︎, за да отмените последната.',
   ]),
 ];
 
@@ -356,7 +356,7 @@ const _hr = [
   RulesSection('Vođenje rezultata u aplikaciji', [
     'Nakon svakog dijeljenja dodirnite „Novo dijeljenje", odaberite stranu koja igra, prebrojite roem i upišite '
         'bodove jedne strane; aplikacija izračuna ostalo, prepoznaje nat i prati tko dijeli.',
-    'Dodirnite bilo koje dijeljenje u povijesti da ga ispravite ili izbrišete, a ↶ da poništite zadnje.',
+    'Dodirnite bilo koje dijeljenje u povijesti da ga ispravite ili izbrišete, a ↩︎ da poništite zadnje.',
   ]),
 ];
 
@@ -410,6 +410,6 @@ const _ar = [
   RulesSection('تسجيل النتيجة في التطبيق', [
     'بعد كل جولة اضغط «جولة جديدة»، واختر الطرف اللاعب، واحسب الروم، وأدخل نقاط أحد الطرفين؛ يحسب التطبيق الباقي، '
         'ويكشف النات، ويتابع من يوزّع.',
-    'اضغط على أي جولة في السجل لتصحيحها أو حذفها، و↶ للتراجع عن الأخيرة.',
+    'اضغط على أي جولة في السجل لتصحيحها أو حذفها، و↩︎ للتراجع عن الأخيرة.',
   ]),
 ];

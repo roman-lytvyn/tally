@@ -229,6 +229,25 @@ class _EntryPanelState extends State<EntryPanel> {
   @override
   Widget build(BuildContext context) {
     final score = _score;
+    final side = widget.sideBySide;
+    // The points of each side; beside the form they sit over the keypad.
+    final scoreRow = Container(
+      decoration: BoxDecoration(color: t.surf, borderRadius: BorderRadius.circular(13)),
+      padding: EdgeInsets.all(side ? 4 : 9),
+      child: Row(
+        crossAxisAlignment: side ? CrossAxisAlignment.stretch : CrossAxisAlignment.center,
+        children: [
+          for (var i = 0; i < _sides; i++) ...[
+            // The colon keeps the highlighted side as far away as the row's edges do.
+            if (i > 0) Padding(
+              padding: EdgeInsets.symmetric(horizontal: side ? 4 : 9),
+              child: Center(child: Text(':', style: TextStyle(fontSize: 18, color: t.tx3, fontWeight: FontWeight.w700))),
+            ),
+            Expanded(child: _teamInput(i, score[i])),
+          ],
+        ],
+      ),
+    );
 
     final upper = <Widget>[
           // An earlier round names itself and who dealt in it; for a new one the
@@ -278,25 +297,7 @@ class _EntryPanelState extends State<EntryPanel> {
             SizedBox(height: widget.sideBySide ? 4 : 6),
             _hint('✦', s.debercWins(widget.teamNames[_debercBy!]), t.acc, t.accDim),
           ] else ...[
-          SizedBox(height: widget.sideBySide ? 4 : 8),
-          // score input row
-          _fillIf(Container(
-            decoration: BoxDecoration(color: t.surf, borderRadius: BorderRadius.circular(13)),
-            padding: EdgeInsets.all(widget.sideBySide ? 4 : 9),
-            child: Row(
-              crossAxisAlignment: widget.sideBySide ? CrossAxisAlignment.stretch : CrossAxisAlignment.center,
-              children: [
-                for (var i = 0; i < _sides; i++) ...[
-                  // The colon keeps the highlighted side as far away as the row's edges do.
-                  if (i > 0) Padding(
-                    padding: EdgeInsets.symmetric(horizontal: widget.sideBySide ? 4 : 9),
-                    child: Center(child: Text(':', style: TextStyle(fontSize: 18, color: t.tx3, fontWeight: FontWeight.w700))),
-                  ),
-                  Expanded(child: _teamInput(i, score[i])),
-                ],
-              ],
-            ),
-          )),
+          if (!side) ...[const SizedBox(height: 8), scoreRow],
           if (_yaytsia) ...[
             SizedBox(height: widget.sideBySide ? 4 : 6),
             _hint('🥚', s.eggsMsg(widget.tieRule, _hanging, _names(_round.opponents)), t.egg, t.eggDim),
@@ -322,56 +323,64 @@ class _EntryPanelState extends State<EntryPanel> {
           ],
           ],
     ];
-    final lower = <Widget>[
-          // The keypad stays in place while a deberc is recorded, so the
-          // Deberc key beside 0 can switch it off again.
-          _fillNumpad ? Expanded(child: _buildNumpad()) : _buildNumpad(),
-          const SizedBox(height: 8),
-          // actions
-          Row(children: [
-            _ghostBtn(s.cancel, widget.onCancel),
-            if (widget.onDelete != null) ...[
-              const SizedBox(width: 6),
-              _deleteBtn(),
-            ],
-            // With three players it is the points that tell which opponent
-            // takes the deal, so bait cannot be recorded without them.
-            if (_debercBy == null && _sides == 2) ...[
-              const SizedBox(width: 6),
-              _baitBtn(),
-            ],
-            const SizedBox(width: 6),
-            Expanded(child: _saveBtn()),
-          ]),
-    ];
+    // The keypad stays in place while a deberc is recorded, so the Deberc key
+    // beside 0 can switch it off again.
+    final numpad = _fillNumpad ? Expanded(child: _buildNumpad()) : _buildNumpad();
+    final actions = Row(children: [
+      _ghostBtn(s.cancel, widget.onCancel),
+      if (widget.onDelete != null) ...[
+        const SizedBox(width: 6),
+        _deleteBtn(),
+      ],
+      // With three players it is the points that tell which opponent
+      // takes the deal, so bait cannot be recorded without them.
+      if (_debercBy == null && _sides == 2) ...[
+        const SizedBox(width: 6),
+        _baitBtn(),
+      ],
+      const SizedBox(width: 6),
+      Expanded(child: _saveBtn()),
+    ]);
     return Container(
       decoration: BoxDecoration(
         color: t.bg,
         border: widget.docked ? null : Border(top: BorderSide(color: t.bdr)),
         borderRadius: widget.docked ? null : const BorderRadius.vertical(top: Radius.circular(18)),
       ),
-      padding: EdgeInsets.fromLTRB(18, widget.docked ? 12 : 10, 18, widget.docked ? 12 : 18),
-      // On a short wide window the keypad sits beside the form, so the panel
-      // fits the height at its natural size.
-      child: widget.sideBySide
-          ? Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              // The form takes the full height: the score box grows into what
-              // the rows above it leave free, and scrolls only if they do not fit.
-              Expanded(child: LayoutBuilder(builder: (context, box) => SingleChildScrollView(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: box.maxHeight),
-                  child: IntrinsicHeight(
+      padding: side
+          ? const EdgeInsets.fromLTRB(12, 8, 12, 8)
+          : EdgeInsets.fromLTRB(18, widget.docked ? 12 : 10, 18, widget.docked ? 12 : 18),
+      // On a short wide window the points and a compact keypad sit beside the
+      // form, like a calculator, so the panel fits the height at its natural size.
+      child: side
+          ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Expanded(child: LayoutBuilder(builder: (context, box) => Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // The form scrolls only if it does not fit the height.
+                  Expanded(child: SingleChildScrollView(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: upper),
+                  )),
+                  const SizedBox(width: 12),
+                  SizedBox(
+                    width: (box.maxWidth * 0.42).clamp(180.0, 250.0),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      if (_debercBy == null) ...[
+                        SizedBox(height: _scoreRowHeight, child: scoreRow),
+                        const SizedBox(height: _gap),
+                      ],
+                      numpad,
+                    ]),
                   ),
-                ),
+                ],
               ))),
-              const SizedBox(width: 16),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: lower)),
+              const SizedBox(height: 8),
+              actions,
             ])
           : Column(
               mainAxisSize: widget.docked ? MainAxisSize.max : MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [...upper, const SizedBox(height: 8), ...lower],
+              children: [...upper, const SizedBox(height: 8), numpad, const SizedBox(height: 8), actions],
             ),
     );
   }
@@ -394,15 +403,20 @@ class _EntryPanelState extends State<EntryPanel> {
 
   /// What the sides below are picked for, and the way to record a redeal
   /// when the rules allow one.
-  double get _takerHeaderHeight => widget.dealerMustPlay ? 20 : _headerHeight;
+  double get _takerHeaderHeight => widget.dealerMustPlay || _redealBelow ? 20 : _headerHeight;
+
+  /// Beside the keypad the form is too narrow to hold the redeal button next
+  /// to the caption, so it takes a line under the sides.
+  bool get _redealBelow => widget.sideBySide && !widget.dealerMustPlay && !_wheel;
 
   // Without the redeal button the label alone sets the height, so it sits at the top edge.
   Widget _takerHeader() => SizedBox(
         height: _takerHeaderHeight,
         child: Row(children: [
-          Text(s.trumpTakenBy, style: TextStyle(fontSize: 14, color: t.tx2, fontWeight: FontWeight.w600)),
+          Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(s.trumpTakenBy, maxLines: 1,
+              style: TextStyle(fontSize: 14, color: t.tx2, fontWeight: FontWeight.w600)))),
           const SizedBox(width: 10),
-          if (!widget.dealerMustPlay)
+          if (!widget.dealerMustPlay && !_redealBelow)
             Expanded(child: Align(
               alignment: AlignmentDirectional.centerEnd,
               child: _redealBtn(),
@@ -414,14 +428,14 @@ class _EntryPanelState extends State<EntryPanel> {
     key: const ValueKey('redeal'),
     onTap: () => widget.onSave(Round.redeal(dealer: _dealer, sides: _sides, gv: widget.rules.cardPoints)),
     child: Container(
-      height: 36,
+      height: widget.sideBySide ? 32 : 36,
       padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
         color: t.surf,
         border: Border.all(color: t.bdr, width: 1.5),
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
+      child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
         Icon(Icons.refresh, size: 16, color: t.tx2),
         const SizedBox(width: 4),
         Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(s.allPassed, maxLines: 1,
@@ -456,6 +470,7 @@ class _EntryPanelState extends State<EntryPanel> {
           ],
         ]),
       ),
+      if (_redealBelow) ...[const SizedBox(height: _gap), _redealBtn()],
     ],
   );
 
@@ -515,7 +530,7 @@ class _EntryPanelState extends State<EntryPanel> {
           ]),
         )
       else
-        SizedBox(height: 30, child: _valueLabel()),
+        SizedBox(height: widget.sideBySide ? 24 : 30, child: _valueLabel()),
       if (_allowed.isNotEmpty) ...[
         const SizedBox(height: _gap),
         _declarationGrid(),
@@ -523,18 +538,30 @@ class _EntryPanelState extends State<EntryPanel> {
     ],
   );
 
-  /// The declarations caption, and the value of the deal.
-  Widget _valueLabel() => Row(children: [
-    Expanded(child: FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: AlignmentDirectional.centerStart,
-      child: Text(s.declarations, maxLines: 1,
-          style: TextStyle(fontSize: 14, color: t.tx2, fontWeight: FontWeight.w600)),
-    )),
-    const SizedBox(width: 8),
-    Text(s.dealValue(_gv), key: const ValueKey('dealValue'), maxLines: 1,
-        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: t.acc)),
-  ]);
+  /// The declarations caption, and the value of the deal. Sharing a narrow
+  /// pane with the bid, the value goes under the caption.
+  Widget _valueLabel() {
+    final caption = Text(s.declarations, maxLines: 1,
+        style: TextStyle(fontSize: 14, color: t.tx2, fontWeight: FontWeight.w600));
+    final value = Text(s.dealValue(_gv), key: const ValueKey('dealValue'), maxLines: 1,
+        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: t.acc));
+    if (widget.sideBySide && _bid != null) {
+      return FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: AlignmentDirectional.centerStart,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [caption, value]),
+      );
+    }
+    return Row(children: [
+      Expanded(child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: AlignmentDirectional.centerStart,
+        child: caption,
+      )),
+      const SizedBox(width: 8),
+      value,
+    ]);
+  }
 
   /// The declarations the deal can have, two to a row, or three when there are
   /// so many that two would push the keypad off a phone.
@@ -670,6 +697,8 @@ class _EntryPanelState extends State<EntryPanel> {
   );
 
   static const double _rowHeight = 46;
+  /// The height of the points over the keypad in the two-pane layout.
+  static const double _scoreRowHeight = 62;
   static const double _headerHeight = 40;
   static const double _gap = 6;
 
@@ -741,8 +770,8 @@ class _EntryPanelState extends State<EntryPanel> {
           color: active ? t.surf2 : Colors.transparent,
           borderRadius: BorderRadius.circular(9),
         ),
-        child: Column(
-          mainAxisSize: widget.sideBySide ? MainAxisSize.max : MainAxisSize.min,
+        child: _shrunkBesideForm(Column(
+          mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(widget.teamNames[idx],
@@ -751,20 +780,22 @@ class _EntryPanelState extends State<EntryPanel> {
             const SizedBox(height: 2),
             Text(
               shown != null ? '$shown' : '—',
-              style: TextStyle(fontSize: widget.sideBySide ? 26 : 30, fontWeight: FontWeight.w800, height: 1.1,
+              style: TextStyle(fontSize: widget.sideBySide ? 24 : 30, fontWeight: FontWeight.w800, height: 1.1,
                   color: shown != null ? t.tx : t.tx3),
             ),
           ],
-        ),
+        )),
       ),
     );
   }
 
+  /// Over the keypad the score box has a fixed height, so [child] shrinks into
+  /// it under a large system font.
+  Widget _shrunkBesideForm(Widget child) =>
+      widget.sideBySide ? Center(child: FittedBox(fit: BoxFit.scaleDown, child: child)) : child;
+
   /// The docked panel gives its keypad the height the column leaves free.
   bool get _fillNumpad => widget.sideBySide || widget.docked;
-
-  /// In the two-pane layout [child] grows to the height the pane leaves free.
-  Widget _fillIf(Widget child) => widget.sideBySide ? Expanded(child: child) : child;
 
   Widget _buildNumpad() {
     const keys = ['1','2','3','4','5','6','7','8','9','','0','⌫'];

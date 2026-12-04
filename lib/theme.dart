@@ -35,12 +35,6 @@ class AppTheme {
     stops: const [0.0, 0.55],
   );
 
-  LinearGradient get headerGradient => LinearGradient(
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-    colors: [bg2, bg],
-  );
-
   LinearGradient get ctaGradient => const LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,

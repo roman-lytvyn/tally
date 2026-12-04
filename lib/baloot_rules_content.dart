@@ -76,7 +76,7 @@ const _en = [
     'After each deal tap "New round", pick the side that bought, choose Hokm or Sun, mark a double, three, four '
         'or gahwa, count the projects and type the card points of one side; the app turns them into game points, '
         'spots a lost deal and keeps track of who deals.',
-    'Tap any deal in the history to correct or delete it, and ↶ to undo the last one.',
+    'Tap any deal in the history to correct or delete it, and ↩︎ to undo the last one.',
   ]),
 ];
 
@@ -138,7 +138,7 @@ const _ar = [
   RulesSection('تسجيل النتيجة في التطبيق', [
     'بعد كل جولة اضغط «جولة جديدة»، واختر الفريق المشتري، وحدّد حكم أو صن، وعلّم الدبل أو الثري أو الفور أو '
         'القهوة، واحسب المشاريع، واكتب أبناط أحد الفريقين؛ يحوّلها التطبيق إلى نقاط ويكشف الخسارة ويتابع من يوزّع.',
-    'اضغط على أي جولة في السجل لتصحيحها أو حذفها، و↶ للتراجع عن الأخيرة.',
+    'اضغط على أي جولة في السجل لتصحيحها أو حذفها، و↩︎ للتراجع عن الأخيرة.',
   ]),
 ];
 
@@ -206,7 +206,7 @@ const _uk = [
     'Після кожної роздачі натисни «Нова роздача», обери сторону, що купила, вибери хокм або сан, познач дабл, '
         'тріо, фор чи кахву, порахуй проєкти та введи очки за карти однієї сторони; застосунок переведе їх в '
         'ігрові, помітить програну роздачу й стежитиме, хто роздає.',
-    'Торкнися будь-якої роздачі в історії, щоб виправити чи видалити її, а ↶ скасовує останню.',
+    'Торкнися будь-якої роздачі в історії, щоб виправити чи видалити її, а ↩︎ скасовує останню.',
   ]),
 ];
 
@@ -276,7 +276,7 @@ const _fr = [
     'Après chaque donne, touchez « Nouvelle donne », choisissez le camp qui a acheté, choisissez Hokm ou Sun, '
         'marquez un double, three, four ou gahwa, comptez les projets et saisissez les points de cartes d\'un camp '
         '; l\'application les convertit en points de partie, voit une donne perdue et sait qui donne.',
-    'Touchez une donne de l\'historique pour la corriger ou la supprimer, et ↶ pour annuler la dernière.',
+    'Touchez une donne de l\'historique pour la corriger ou la supprimer, et ↩︎ pour annuler la dernière.',
   ]),
 ];
 
@@ -345,7 +345,7 @@ const _bg = [
     'След всяка раздача натиснете „Нова раздача", изберете купилата страна, изберете хокм или сун, отбележете '
         'дабъл, три, четири или гахуа, пребройте проектите и въведете точките от картите на едната страна; '
         'приложението ги превръща в точки за играта, разпознава загубено раздаване и следи кой раздава.',
-    'Докоснете която и да е раздача в историята, за да я поправите или изтриете, и ↶, за да отмените последната.',
+    'Докоснете която и да е раздача в историята, за да я поправите или изтриете, и ↩︎, за да отмените последната.',
   ]),
 ];
 
@@ -413,7 +413,7 @@ const _hr = [
     'Nakon svakog dijeljenja dodirnite „Novo dijeljenje", odaberite stranu koja je kupila, odaberite hokm ili sun, '
         'označite dabl, tri, četiri ili gahvu, prebrojite projekte i upišite bodove karata jedne strane; aplikacija '
         'ih pretvara u bodove igre, prepoznaje izgubljeno dijeljenje i prati tko dijeli.',
-    'Dodirnite bilo koje dijeljenje u povijesti da ga ispravite ili izbrišete, a ↶ da poništite zadnje.',
+    'Dodirnite bilo koje dijeljenje u povijesti da ga ispravite ili izbrišete, a ↩︎ da poništite zadnje.',
   ]),
 ];
 
@@ -483,6 +483,6 @@ const _nl = [
     'Tik na elk spel op ‘Nieuw spel\', kies de partij die kocht, kies hokm of sun, markeer een double, three, four '
         'of gahwa, tel de projecten en voer de kaartpunten van één partij in; de app zet ze om in spelpunten, ziet '
         'een verloren spel en houdt bij wie deelt.',
-    'Tik op een spel in de lijst om het te verbeteren of te verwijderen, en op ↶ om het laatste ongedaan te maken.',
+    'Tik op een spel in de lijst om het te verbeteren of te verwijderen, en op ↩︎ om het laatste ongedaan te maken.',
   ]),
 ];

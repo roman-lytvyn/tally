@@ -8,7 +8,8 @@ class WelcomePanel extends StatelessWidget {
   final AppTheme theme;
   final AppStrings strings;
 
-  /// Shown under the text, e.g. links to other screens.
+  /// Shown under the text, e.g. links to other screens. On a short window it
+  /// stays at the bottom, in view however far the text scrolls.
   final Widget? footer;
 
   const WelcomePanel({super.key, required this.theme, required this.strings, this.footer});
@@ -35,14 +36,15 @@ class WelcomePanel extends StatelessWidget {
       SafeArea(
         child: LayoutBuilder(builder: (context, box) {
           final compact = box.maxHeight < _compactHeight;
-          return SingleChildScrollView(
+          final pinned = compact && footer != null;
+          final text = LayoutBuilder(builder: (context, area) => SingleChildScrollView(
           child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: box.maxHeight),
+            constraints: BoxConstraints(minHeight: area.maxHeight),
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 460),
                 child: Padding(
-                  padding: EdgeInsets.fromLTRB(36, compact ? 12 : 28, 36, compact ? 12 : 28),
+                  padding: EdgeInsets.symmetric(horizontal: compact ? 20 : 36, vertical: compact ? 12 : 28),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -54,7 +56,7 @@ class WelcomePanel extends StatelessWidget {
                       SizedBox(height: compact ? 6 : 10),
                       Text(strings.welcomeDesc,
                           style: TextStyle(fontSize: compact ? 13 : 15, height: 1.4, color: t.tx2)),
-                      if (footer != null) ...[
+                      if (footer != null && !pinned) ...[
                         SizedBox(height: compact ? 8 : 18),
                         footer!,
                       ],
@@ -64,15 +66,26 @@ class WelcomePanel extends StatelessWidget {
               ),
             ),
           ),
-        );
+        ));
+          if (!pinned) return text;
+          return Column(children: [
+            // A phone on its side has room for the text only at a modest size.
+            Expanded(child: MediaQuery.withClampedTextScaling(maxScaleFactor: 1.1, child: text)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
+              child: Align(alignment: AlignmentDirectional.centerStart, child: footer),
+            ),
+          ]);
         }),
       ),
     ]);
   }
 
   Widget _brand(bool compact) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Text(strings.appTitle, style: TextStyle(fontSize: compact ? 36 : 52, fontWeight: FontWeight.w800,
-        letterSpacing: -1.5, height: 1.05, color: t.tx)),
+    // The name is one word on one line, however large the system font is.
+    FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart,
+        child: Text(strings.appTitle, maxLines: 1, style: TextStyle(fontSize: compact ? 36 : 52,
+            fontWeight: FontWeight.w800, letterSpacing: -1.5, height: 1.05, color: t.tx))),
     const SizedBox(height: 6),
     RichText(text: TextSpan(
       style: TextStyle(fontSize: 22, letterSpacing: 8, color: t.tx.withValues(alpha: 0.55)),

@@ -82,7 +82,7 @@ const _en = [
     'After each deal tap "New round", pick who took the trump, count the declarations, mark a capot and who '
         'held the belote, and type the points of one side; the app works out the rest, spots dedans and litige, '
         'and keeps track of who deals.',
-    'Tap any deal in the history to correct or delete it, and ↶ to undo the last one.',
+    'Tap any deal in the history to correct or delete it, and ↩︎ to undo the last one.',
   ]),
 ];
 
@@ -157,7 +157,7 @@ const _fr = [
     'Après chaque donne, touchez « Nouvelle donne », choisissez le preneur, comptez les annonces, indiquez un '
         'capot et qui avait la belote, et saisissez les points d\'un camp ; l\'application calcule le reste, '
         'repère le dedans et le litige, et sait qui distribue.',
-    'Touchez une donne de l\'historique pour la corriger ou la supprimer, et ↶ pour annuler la dernière.',
+    'Touchez une donne de l\'historique pour la corriger ou la supprimer, et ↩︎ pour annuler la dernière.',
   ]),
 ];
 
@@ -230,7 +230,7 @@ const _uk = [
     'Після кожної роздачі натисніть «Нова роздача», виберіть, хто взяв козир, порахуйте комбінації, позначте '
         'капот і в кого був белот, і введіть очки однієї сторони; решту застосунок порахує сам, помітить дедан і '
         'літиж і стежитиме, хто роздає.',
-    'Торкніться будь-якої роздачі в історії, щоб виправити чи видалити її, а ↶ — щоб скасувати останню.',
+    'Торкніться будь-якої роздачі в історії, щоб виправити чи видалити її, а ↩︎ — щоб скасувати останню.',
   ]),
 ];
 
@@ -304,7 +304,7 @@ const _bg = [
     'След всяка раздача натиснете „Нова раздача", изберете кой е взел коза, пребройте анонсите, отбележете капот и '
         'кой е имал белота и въведете точките на едната страна; приложението изчислява останалото, разпознава дедан '
         'и литиж и следи кой раздава.',
-    'Докоснете която и да е раздача в историята, за да я поправите или изтриете, и ↶, за да отмените последната.',
+    'Докоснете която и да е раздача в историята, за да я поправите или изтриете, и ↩︎, за да отмените последната.',
   ]),
 ];
 
@@ -377,7 +377,7 @@ const _hr = [
     'Nakon svakog dijeljenja dodirnite „Novo dijeljenje", odaberite tko je uzeo aduta, prebrojite zvanja, označite '
         'kapot i tko je imao belote te upišite bodove jedne strane; aplikacija izračuna ostalo, prepoznaje dedans i '
         'litige i prati tko dijeli.',
-    'Dodirnite bilo koje dijeljenje u povijesti da ga ispravite ili izbrišete, a ↶ da poništite zadnje.',
+    'Dodirnite bilo koje dijeljenje u povijesti da ga ispravite ili izbrišete, a ↩︎ da poništite zadnje.',
   ]),
 ];
 
@@ -450,7 +450,7 @@ const _nl = [
   RulesSection('De stand bijhouden in de app', [
     'Tik na elk spel op ‘Nieuw spel\', kies wie troef nam, tel de roem, geef capot aan en wie de belote had, en '
         'voer de punten van één partij in; de app rekent de rest uit, ziet dedans en litige en houdt bij wie deelt.',
-    'Tik op een spel in de lijst om het te verbeteren of te verwijderen, en op ↶ om het laatste ongedaan te maken.',
+    'Tik op een spel in de lijst om het te verbeteren of te verwijderen, en op ↩︎ om het laatste ongedaan te maken.',
   ]),
 ];
 
@@ -519,6 +519,6 @@ const _ar = [
   RulesSection('تسجيل النتيجة في التطبيق', [
     'بعد كل جولة اضغط «جولة جديدة»، واختر من أخذ الحكم، واحسب المشاريع، وعلّم الكابو ومن كانت معه البيلوت، واكتب '
         'نقاط أحد الطرفين؛ يحسب التطبيق الباقي، ويكشف الدودان والليتيج، ويتابع من يوزّع.',
-    'اضغط على أي جولة في السجل لتصحيحها أو حذفها، و↶ للتراجع عن الأخيرة.',
+    'اضغط على أي جولة في السجل لتصحيحها أو حذفها، و↩︎ للتراجع عن الأخيرة.',
   ]),
 ];

@@ -51,6 +51,11 @@ void main() {
   }
 
   /// Presses a key of the keypad, scrolling the panel to it first.
+  Future<void> tapHeader(WidgetTester tester, String button) async {
+    await tester.tap(find.byKey(ValueKey('header.$button')));
+    await tester.pumpAndSettle();
+  }
+
   Future<void> press(WidgetTester tester, String key) async {
     await tester.ensureVisible(find.text(key).last);
     await tester.pump();
@@ -172,7 +177,7 @@ void main() {
       expect(find.byKey(const ValueKey('deberc')), findsNothing);
 
       await tapText(tester, uk.cancel);
-      await tapText(tester, uk.exitBtn);
+      await tapHeader(tester, 'back');
       await tapText(tester, uk.settingsBtn);
       expect(find.text(uk.baitPenaltyTitle), findsNothing);
       expect(find.text(uk.noTricksTitle), findsNothing);
@@ -223,7 +228,7 @@ void main() {
       expect(find.text('БК ×2'), findsOneWidget);
       expect(find.text('52'), findsWidgets);
 
-      await tapText(tester, uk.exitBtn);
+      await tapHeader(tester, 'back');
       await tapText(tester, uk.settingsBtn);
       expect(find.text(uk.tieRuleTitle), findsNothing);
       expect(find.text(uk.displayStyle), findsNothing);
@@ -394,7 +399,7 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('deberc_lang'), 'en');
 
-      await tapText(tester, en.backBtn);
+      await tapHeader(tester, 'back');
       expect(find.text(en.newGame), findsOneWidget);
       // Names left at their defaults follow the language.
       expect(find.text('Them'), findsWidgets);
@@ -416,7 +421,7 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('deberc_lang'), 'fr');
 
-      await tapText(tester, fr.backBtn);
+      await tapHeader(tester, 'back');
       await tapText(tester, fr.newGame);
       await tapText(tester, fr.newRound);
       expect(find.text(fr.trumpTakenBy), findsOneWidget);
@@ -547,7 +552,7 @@ void main() {
     await tester.scrollUntilVisible(find.text('ЯЙЦЯ — НІЧИЯ'), 300);
     expect(find.text('ЯЙЦЯ — НІЧИЯ'), findsOneWidget);
 
-    await tapText(tester, uk.backBtn);
+    await tapHeader(tester, 'back');
     expect(find.text(uk.newGame), findsOneWidget);
   });
 
@@ -612,7 +617,7 @@ void main() {
     await openApp(tester, rules: GameRules.klaverjas);
     await tapText(tester, const AppStrings('uk', GameRules.klaverjas).settingsBtn);
     await tapText(tester, 'Hrvatski');
-    await tapText(tester, hr.backBtn);
+    await tapHeader(tester, 'back');
     await tapText(tester, hr.rulesBtn);
 
     expect(find.text('IGRAČI I KARTE'), findsOneWidget);
@@ -723,11 +728,11 @@ void main() {
       await openApp(tester);
       await tapText(tester, uk.newGame);
 
-      await tapText(tester, '⚙');
+      await tapHeader(tester, 'settings');
       await tapText(tester, uk.dealerMustPlay);
       await tester.scrollUntilVisible(find.text(uk.rulesForNewGames), 200, scrollable: find.byType(Scrollable).first);
       expect(find.text(uk.rulesForNewGames), findsOneWidget);
-      await tapText(tester, uk.backBtn);
+      await tapHeader(tester, 'back');
       await tapText(tester, uk.newRound);
 
       expect(find.text(uk.allPassed), findsNothing);
@@ -1003,7 +1008,7 @@ void main() {
     await openApp(tester);
     await tapText(tester, uk.settingsBtn);
     await tapText(tester, uk.dealerMustPlay);
-    await tapText(tester, uk.backBtn);
+    await tapHeader(tester, 'back');
     await tapText(tester, uk.newGame);
     await tapText(tester, uk.newRound);
 
@@ -1154,7 +1159,7 @@ void main() {
     await openRound(tester);
 
     // The game underneath takes no taps while the popup is open.
-    await tester.tapAt(tester.getCenter(find.text(uk.exitBtn)));
+    await tester.tapAt(tester.getCenter(find.byKey(const ValueKey('header.back'))));
     await tester.pumpAndSettle();
     expect(find.byType(EntryPanel), findsOneWidget);
 
@@ -1216,7 +1221,7 @@ void main() {
     await openApp(tester);
     await tapText(tester, uk.settingsBtn);
     await tapText(tester, uk.dealerMustPlay);
-    await tapText(tester, uk.backBtn);
+    await tapHeader(tester, 'back');
     await tapText(tester, uk.newGame);
     await tapText(tester, uk.newRound);
 
@@ -1234,7 +1239,7 @@ void main() {
   testWidgets('shows the version and the author on the about page, reached from the settings', (tester) async {
     await openApp(tester);
     await tapText(tester, uk.newGame);
-    await tapText(tester, '⚙');
+    await tapHeader(tester, 'settings');
 
     final row = find.byKey(const ValueKey('settings.about'));
     await tester.scrollUntilVisible(row, 200, scrollable: find.byType(Scrollable).first);
@@ -1249,9 +1254,9 @@ void main() {
     expect(find.text(uk.authorName), findsOneWidget);
 
     // Back leads to the settings, and from them to the game they were opened from.
-    await tapText(tester, uk.backBtn);
+    await tapHeader(tester, 'back');
     expect(find.byType(SettingsScreen), findsOneWidget);
-    await tapText(tester, uk.backBtn);
+    await tapHeader(tester, 'back');
     expect(find.text(uk.newRound), findsOneWidget);
   });
 
@@ -1393,6 +1398,29 @@ void main() {
         expect((language.left - appearance.left).abs(), lessThan(1));
       });
     }
+  });
+
+  group('the top bar', () {
+    testWidgets('is as tall on every screen and runs under the status bar', (tester) async {
+      tester.view.physicalSize = const Size(1206, 2622);
+      tester.view.devicePixelRatio = 3;
+      tester.view.padding = const FakeViewPadding(top: 186, bottom: 102);
+      tester.view.viewPadding = const FakeViewPadding(top: 186, bottom: 102);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(const DebertsApp());
+      await tester.pumpAndSettle();
+      Rect header() => tester.getRect(find.byKey(const ValueKey('header')));
+
+      await tapText(tester, uk.settingsBtn);
+      final settings = header();
+      expect(settings.top, 0);
+      await tapHeader(tester, 'back');
+      await tapText(tester, uk.rulesBtn);
+      expect(header(), settings);
+      await tapHeader(tester, 'back');
+      await tapText(tester, uk.newGame);
+      expect(header(), settings);
+    });
   });
 
   group('landscape game screen', () {

@@ -5,6 +5,7 @@ import '../l10n.dart';
 import '../layout.dart';
 import '../models.dart';
 import '../scoring.dart';
+import '../widgets/app_header.dart';
 import '../widgets/entry_panel.dart';
 import '../widgets/traditional_score.dart';
 
@@ -97,16 +98,17 @@ class _GameScreenState extends State<GameScreen> {
       child: Scaffold(
       backgroundColor: t.bg,
       body: SafeArea(
-        // In two panes the top bar's colour runs to the screen edges, so the
-        // sides are kept clear of cutouts and buttons inside the bar and the
-        // panes instead.
+        // The top bar's colour runs under the status bar and, in two panes, to
+        // the side edges, so the bar and the panes keep clear of cutouts and
+        // buttons themselves.
+        top: false,
         left: !wide,
         right: !wide,
         // The popup lies over the game, which stays in place underneath.
         child: wide
             ? Column(children: [
                 // The top bar spans both columns.
-                _buildHeader(sideInset: MediaQuery.paddingOf(context)),
+                _buildHeader(),
                 Expanded(child: Padding(padding: EdgeInsets.only(left: MediaQuery.paddingOf(context).left, right: MediaQuery.paddingOf(context).right), child: Row(children: [
                   Expanded(child: _buildScoreColumn(newRoundButton: false)),
                   Container(width: 1, color: t.bdr),
@@ -126,7 +128,7 @@ class _GameScreenState extends State<GameScreen> {
     // On a tall landscape window the score block is drawn slightly larger, but
     // never so much that its type outgrows the entry panel beside it.
     final grow = newRoundButton ? 1.0 : ((box.maxHeight + 64 - 430) / 370 * 0.8 + 1).clamp(1.0, 1.15);
-    return Column(
+    final column = Column(
       children: [
         if (newRoundButton) _buildHeader(),
         _enlarged(grow, Column(children: [
@@ -138,6 +140,11 @@ class _GameScreenState extends State<GameScreen> {
         if (newRoundButton) _buildNewRound(),
       ],
     );
+    // A phone on its side has little height: a large system font is held back
+    // here, so the history stays in view under the score.
+    return _shortWindow
+        ? MediaQuery.withClampedTextScaling(maxScaleFactor: 1.1, child: column)
+        : column;
   });
 
   /// [child] drawn [factor] times larger across the full width.
@@ -156,11 +163,13 @@ class _GameScreenState extends State<GameScreen> {
   /// The permanent entry column of the landscape layout. Like the popup it
   /// shrinks whole on a short screen rather than scrolling.
   Widget _buildDockedEntry(int? editing) {
-    // On a short window the panel is laid out in two panes and gets more width.
+    // On a short window the panel is laid out in two panes and gets more width,
+    // still leaving the score and the history a good part of the screen.
     final short = MediaQuery.sizeOf(context).height < _shortHeight;
     final screenWidth = math.min(MediaQuery.sizeOf(context).width, maxWideAppWidth);
+    final usable = screenWidth - MediaQuery.paddingOf(context).horizontal;
     final width = short
-        ? (screenWidth * 0.66).clamp(_entryMinWidth, 800.0)
+        ? (usable * 0.6).clamp(_entryTwoPaneWidth, 680.0)
         : (screenWidth * 0.44).clamp(_entryMinWidth, 560.0);
     return SizedBox(
       width: width,
@@ -222,8 +231,8 @@ class _GameScreenState extends State<GameScreen> {
   /// The least height the docked panel is laid out at before it shrinks whole.
   static const double _entryMinHeight = 600;
 
-  /// The narrowest the two-pane entry panel is laid out; each pane needs about half.
-  static const double _entryTwoPaneWidth = 690;
+  /// The narrowest the two-pane entry panel is laid out: the form and the keypad.
+  static const double _entryTwoPaneWidth = 440;
 
   /// Below this window height the docked entry panel is laid out in two panes.
   static const double _shortHeight = 560;
@@ -233,7 +242,9 @@ class _GameScreenState extends State<GameScreen> {
   /// so it never scrolls.
   Widget _buildEntryPopup(int? editing) => ColoredBox(
     color: Colors.black54,
-    child: LayoutBuilder(builder: (context, area) => FittedBox(
+    child: SafeArea(
+      bottom: false,
+      child: LayoutBuilder(builder: (context, area) => FittedBox(
       fit: BoxFit.scaleDown,
       alignment: Alignment.bottomCenter,
       child: SizedBox(
@@ -250,54 +261,39 @@ class _GameScreenState extends State<GameScreen> {
           onDelete: editing != null ? _deleteEntry : null,
         ),
       ),
-    )),
+    ))),
   );
 
-  Widget _buildHeader({EdgeInsets sideInset = EdgeInsets.zero}) => Container(
-    decoration: BoxDecoration(gradient: t.headerGradient),
-    padding: EdgeInsets.fromLTRB(14 + sideInset.left, _shortWindow ? 4 : 10, 14 + sideInset.right, _shortWindow ? 4 : 10),
-    child: Row(children: [
-      _iconBtn(strings.exitBtn, widget.onBack),
-      Expanded(child: Text(strings.appTitle.toUpperCase(), textAlign: TextAlign.center,
+  Widget _buildHeader() {
+    final size = AppHeader.buttonSize(context);
+    return AppHeader(
+      theme: t,
+      back: HeaderButton.back(theme: t, label: strings.exitBtn, onTap: widget.onBack),
+      title: Center(child: Text(strings.appTitle.toUpperCase(),
           maxLines: 1, overflow: TextOverflow.ellipsis,
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: t.tx3, letterSpacing: 0.5))),
-      if (rounds.isNotEmpty) ...[
-        _iconBtn(strings.undoBtn, () { _closeEntry(); widget.onUndo(); }),
-        const SizedBox(width: 8),
+          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: t.tx2, letterSpacing: 0.5))),
+      actions: [
+        if (rounds.isNotEmpty)
+          HeaderButton(key: const ValueKey('header.undo'), theme: t, icon: Icons.undo_rounded,
+              label: strings.undoBtn, onTap: () { _closeEntry(); widget.onUndo(); }),
+        Container(
+          height: size,
+          constraints: BoxConstraints(minWidth: size),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(border: Border.all(color: t.bdr, width: 1.5),
+              borderRadius: BorderRadius.circular(size / 2)),
+          child: Text('#${rounds.length + 1}',
+              style: TextStyle(fontSize: size > 44 ? 18 : 15, fontWeight: FontWeight.w700, color: t.tx2)),
+        ),
+        HeaderButton(key: const ValueKey('header.settings'), theme: t, icon: Icons.settings_outlined,
+            label: strings.settingsBtn, onTap: widget.onSettings),
       ],
-      Container(
-        height: _buttonHeight,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(color: t.surf, borderRadius: BorderRadius.circular(22)),
-        child: Text('#${rounds.length + 1}',
-            style: TextStyle(fontSize: _largeScreen ? 18 : 15, fontWeight: FontWeight.w700, color: t.tx2)),
-      ),
-      const SizedBox(width: 8),
-      _iconBtn('⚙', widget.onSettings),
-    ]),
-  );
+    );
+  }
 
-  /// The height of the buttons on the top bar, the size of a fingertip.
-  static const double _tallButtonHeight = 44;
-
-  /// A short window gets a slimmer top bar, which leaves the entry panel more height.
+  /// A short landscape window, such as a phone on its side.
   bool get _shortWindow => MediaQuery.sizeOf(context).height < _shortHeight && isWideLayout(MediaQuery.sizeOf(context));
-  /// A tablet-sized window gets bigger top-bar buttons, easier to hit.
-  bool get _largeScreen => MediaQuery.sizeOf(context).shortestSide >= 600;
-  double get _buttonHeight => _largeScreen ? 56 : _shortWindow ? 36 : _tallButtonHeight;
-
-  Widget _iconBtn(String label, VoidCallback onTap) => GestureDetector(
-    onTap: onTap,
-    child: Container(
-      height: _buttonHeight,
-      constraints: BoxConstraints(minWidth: _buttonHeight),
-      padding: EdgeInsets.symmetric(horizontal: _largeScreen ? 20 : 14),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(color: t.surf, borderRadius: BorderRadius.circular(12)),
-      child: Text(label, style: TextStyle(fontSize: _largeScreen ? 20 : 16, fontWeight: FontWeight.w600, color: t.tx2)),
-    ),
-  );
 
   /// The score in the way picked in the settings.
   Widget _buildScoreSection() => isTraditional ? _buildTraditionalScores() : _buildNumericScores();
@@ -372,14 +368,15 @@ class _GameScreenState extends State<GameScreen> {
         ])),
       ])))),
       const SizedBox(height: 2),
-      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+      FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisSize: MainAxisSize.min, children: [
         for (var i = 0; i < sides; i++) ...[
           if (i > 0) Padding(padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Text(':', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: t.tx3))),
-          Text('${scores[i]}', style: TextStyle(fontSize: sides > 2 ? 40 : 56, fontWeight: FontWeight.w800,
+          Text('${scores[i]}', style: TextStyle(fontSize: sides > 2 ? 40 : _shortWindow ? 42 : 56,
+              fontWeight: FontWeight.w800,
               height: 1, letterSpacing: -2, color: _leads(i) ? t.teamColor(i) : t.tx)),
         ],
-      ]),
+      ])),
     ]),
   );
 
@@ -435,10 +432,10 @@ class _GameScreenState extends State<GameScreen> {
   Widget _buildHeld() => Padding(
     padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
     child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+      padding: EdgeInsets.symmetric(horizontal: 11, vertical: _shortWindow ? 4 : 6),
       decoration: BoxDecoration(color: t.eggDim, borderRadius: BorderRadius.circular(10)),
       child: Text(strings.heldMsg(widget.tally.held), textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: t.egg)),
+          style: TextStyle(fontSize: _shortWindow ? 12 : 14, fontWeight: FontWeight.w700, color: t.egg)),
     ),
   );
 
@@ -467,8 +464,8 @@ class _GameScreenState extends State<GameScreen> {
         return GestureDetector(
           onTap: () => _openEntry(index),
           child: Container(
-            margin: const EdgeInsets.only(bottom: 6),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+            margin: EdgeInsets.only(bottom: _shortWindow ? 4 : 6),
+            padding: EdgeInsets.symmetric(horizontal: 10, vertical: _shortWindow ? 4 : 10),
             decoration: BoxDecoration(
               color: selected ? t.accDim : t.surf,
               border: Border.all(color: selected ? t.accBdr : t.bdr),
@@ -510,8 +507,8 @@ class _GameScreenState extends State<GameScreen> {
 
   // With three sides the round number and the deal value get only what they need,
   // so the sides' columns take the rest of the row.
-  double get _numberWidth => sides > 2 ? 34 : 54;
-  double get _metaWidth => 54;
+  double get _numberWidth => sides > 2 || _shortWindow ? 34 : 54;
+  double get _metaWidth => _shortWindow ? 46 : 54;
 
   Widget _roundMeta(Round r) => Row(
     mainAxisSize: MainAxisSize.min,
