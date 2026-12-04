@@ -144,4 +144,26 @@ void main() {
     expect(sheet.height, closeTo(30 + 2 * (30 * 0.34 / 2 - 30 * 0.07), 0.5));
     expect(note.center.dy, closeTo(sheet.center.dy - 30 / 2 + 30 * 0.07, 0.5));
   });
+
+  testWidgets('never writes a small point across a mark', (tester) async {
+    final rnd = Random(7);
+    for (var game = 0; game < 40; game++) {
+      final changes = [for (var d = 0; d < 10; d++) rnd.nextInt(200) - 20];
+      await tester.pumpWidget(Directionality(
+        textDirection: TextDirection.ltr,
+        child: Center(child: TraditionalScore(changes: changes, color: const Color(0xFF000000))),
+      ));
+      if (changes.fold(0, (s, c) => s + c) <= 0) continue;
+
+      final sheet = ScoreSheet.write(changes);
+      final marks = [for (var k = 0; k < sheet.marks.length; k++) tester.getRect(find.byKey(ValueKey('mark.$k')))];
+      for (final element in find.byType(Text).evaluate()) {
+        final note = tester.getRect(find.byWidget(element.widget));
+        for (final mark in marks) {
+          expect(note.right <= mark.left + 0.01 || note.left >= mark.right - 0.01, isTrue,
+              reason: '$changes: $note over $mark');
+        }
+      }
+    }
+  });
 }

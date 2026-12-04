@@ -214,40 +214,43 @@ class TraditionalScore extends StatelessWidget {
     final digit = measure('0');
     final stroke = Size(digit.width + u * 0.1, digit.height + u * 0.1);
 
-    // The marks keep their places whatever is written in the margins.
+    // Small points go in the margins, from where their deal's marks ended:
+    // in hand above, owed below, each after whatever is already there. The
+    // marks written later start past them, so no digit lies across a mark and
+    // nothing already written moves.
+    final pad = u * 0.05;
     final children = <Widget>[];
-    final ends = <double>[0];
-    var x = 0.0;
-    for (final m in sheet.marks) {
-      if (x > 0) x += gap;
+    var end = 0.0;
+    var notesEnd = 0.0;
+    final cursor = {true: 0.0, false: 0.0};
+    for (var k = 0; k <= sheet.marks.length; k++) {
+      for (final n in sheet.notes.where((n) => n.at == k)) {
+        final owed = n.value < 0;
+        final start = max(k == 0 ? 0.0 : end + pad, cursor[owed]!);
+        final w = measure(n.label).width;
+        children.add(PositionedDirectional(
+          start: start,
+          top: owed ? margin + u - inset - noteHeight / 2 : margin + inset - noteHeight / 2,
+          child: CustomPaint(
+            foregroundPainter: n.crossed ? _Slash(faded, u * 0.05, stroke) : null,
+            child: Text(n.label, maxLines: 1, softWrap: false, style: noteStyle(n)),
+          ),
+        ));
+        cursor[owed] = start + w + noteGap;
+        notesEnd = max(notesEnd, start + w);
+      }
+      if (k == sheet.marks.length) break;
+      final m = sheet.marks[k];
+      final x = max(k == 0 ? 0.0 : end + gap, notesEnd == 0 ? 0.0 : notesEnd + pad);
       final w = m.isCircle ? u : _sticksWidth;
-      children.add(PositionedDirectional(
+      children.insert(k, PositionedDirectional(
+        key: ValueKey('mark.$k'),
         start: x, top: margin, width: w, height: u,
         child: CustomPaint(painter: m.isCircle ? _Circle(color, crossed: m.isComplete) : _Sticks(color, m.value)),
       ));
-      x += w;
-      ends.add(x);
+      end = x + w;
     }
-
-    // Small points go in the margins, from where their deal's marks ended:
-    // in hand above, owed below, each after whatever is already there.
-    var width = x;
-    final cursor = {true: 0.0, false: 0.0};
-    for (final n in sheet.notes) {
-      final owed = n.value < 0;
-      final start = max(ends[n.at], cursor[owed]!);
-      final w = measure(n.label).width;
-      children.add(PositionedDirectional(
-        start: start,
-        top: owed ? margin + u - inset - noteHeight / 2 : margin + inset - noteHeight / 2,
-        child: CustomPaint(
-          foregroundPainter: n.crossed ? _Slash(faded, u * 0.05, stroke) : null,
-          child: Text(n.label, maxLines: 1, softWrap: false, style: noteStyle(n)),
-        ),
-      ));
-      cursor[owed] = start + w + noteGap;
-      if (start + w > width) width = start + w;
-    }
+    final width = max(end, notesEnd);
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
