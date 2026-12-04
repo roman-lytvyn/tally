@@ -289,6 +289,8 @@ class _AppRootState extends State<AppRoot> {
     SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
       statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+      // iOS goes by the brightness of the bar itself rather than of its icons.
+      statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
       systemNavigationBarColor: theme.bg,
       systemNavigationBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
     ));

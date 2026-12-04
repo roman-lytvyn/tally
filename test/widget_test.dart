@@ -51,6 +51,11 @@ void main() {
   }
 
   /// Presses a key of the keypad, scrolling the panel to it first.
+  Future<void> tapHeader(WidgetTester tester, String button) async {
+    await tester.tap(find.byKey(ValueKey('header.$button')));
+    await tester.pumpAndSettle();
+  }
+
   Future<void> press(WidgetTester tester, String key) async {
     await tester.ensureVisible(find.text(key).last);
     await tester.pump();
@@ -172,7 +177,7 @@ void main() {
       expect(find.byKey(const ValueKey('deberc')), findsNothing);
 
       await tapText(tester, uk.cancel);
-      await tapText(tester, uk.exitBtn);
+      await tapHeader(tester, 'back');
       await tapText(tester, uk.settingsBtn);
       expect(find.text(uk.baitPenaltyTitle), findsNothing);
       expect(find.text(uk.noTricksTitle), findsNothing);
@@ -223,7 +228,7 @@ void main() {
       expect(find.text('БК ×2'), findsOneWidget);
       expect(find.text('52'), findsWidgets);
 
-      await tapText(tester, uk.exitBtn);
+      await tapHeader(tester, 'back');
       await tapText(tester, uk.settingsBtn);
       expect(find.text(uk.tieRuleTitle), findsNothing);
       expect(find.text(uk.displayStyle), findsNothing);
@@ -394,7 +399,7 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('deberc_lang'), 'en');
 
-      await tapText(tester, en.backBtn);
+      await tapHeader(tester, 'back');
       expect(find.text(en.newGame), findsOneWidget);
       // Names left at their defaults follow the language.
       expect(find.text('Them'), findsWidgets);
@@ -416,7 +421,7 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('deberc_lang'), 'fr');
 
-      await tapText(tester, fr.backBtn);
+      await tapHeader(tester, 'back');
       await tapText(tester, fr.newGame);
       await tapText(tester, fr.newRound);
       expect(find.text(fr.trumpTakenBy), findsOneWidget);
@@ -547,7 +552,7 @@ void main() {
     await tester.scrollUntilVisible(find.text('ЯЙЦЯ — НІЧИЯ'), 300);
     expect(find.text('ЯЙЦЯ — НІЧИЯ'), findsOneWidget);
 
-    await tapText(tester, uk.backBtn);
+    await tapHeader(tester, 'back');
     expect(find.text(uk.newGame), findsOneWidget);
   });
 
@@ -612,7 +617,7 @@ void main() {
     await openApp(tester, rules: GameRules.klaverjas);
     await tapText(tester, const AppStrings('uk', GameRules.klaverjas).settingsBtn);
     await tapText(tester, 'Hrvatski');
-    await tapText(tester, hr.backBtn);
+    await tapHeader(tester, 'back');
     await tapText(tester, hr.rulesBtn);
 
     expect(find.text('IGRAČI I KARTE'), findsOneWidget);
@@ -723,11 +728,11 @@ void main() {
       await openApp(tester);
       await tapText(tester, uk.newGame);
 
-      await tapText(tester, '⚙');
+      await tapHeader(tester, 'settings');
       await tapText(tester, uk.dealerMustPlay);
       await tester.scrollUntilVisible(find.text(uk.rulesForNewGames), 200, scrollable: find.byType(Scrollable).first);
       expect(find.text(uk.rulesForNewGames), findsOneWidget);
-      await tapText(tester, uk.backBtn);
+      await tapHeader(tester, 'back');
       await tapText(tester, uk.newRound);
 
       expect(find.text(uk.allPassed), findsNothing);
@@ -1003,7 +1008,7 @@ void main() {
     await openApp(tester);
     await tapText(tester, uk.settingsBtn);
     await tapText(tester, uk.dealerMustPlay);
-    await tapText(tester, uk.backBtn);
+    await tapHeader(tester, 'back');
     await tapText(tester, uk.newGame);
     await tapText(tester, uk.newRound);
 
@@ -1035,6 +1040,9 @@ void main() {
         greaterThan(tester.getRect(find.text('162').first).right));
     expect(find.byKey(const ValueKey('eggs.1')), findsOneWidget);
     expect(find.byKey(const ValueKey('eggs.0')), findsNothing);
+    // The eggs mark stands on the line of the points.
+    expect(tester.getCenter(find.byKey(const ValueKey('eggs.1'))).dy,
+        closeTo(tester.getCenter(find.text('81').last).dy, 4));
 
     // The line between the two sides runs down the middle of each row.
     expect(tester.getCenter(find.byKey(const ValueKey('divider.0.1'))).dx,
@@ -1154,7 +1162,7 @@ void main() {
     await openRound(tester);
 
     // The game underneath takes no taps while the popup is open.
-    await tester.tapAt(tester.getCenter(find.text(uk.exitBtn)));
+    await tester.tapAt(tester.getCenter(find.byKey(const ValueKey('header.back'))));
     await tester.pumpAndSettle();
     expect(find.byType(EntryPanel), findsOneWidget);
 
@@ -1216,7 +1224,7 @@ void main() {
     await openApp(tester);
     await tapText(tester, uk.settingsBtn);
     await tapText(tester, uk.dealerMustPlay);
-    await tapText(tester, uk.backBtn);
+    await tapHeader(tester, 'back');
     await tapText(tester, uk.newGame);
     await tapText(tester, uk.newRound);
 
@@ -1234,7 +1242,7 @@ void main() {
   testWidgets('shows the version and the author on the about page, reached from the settings', (tester) async {
     await openApp(tester);
     await tapText(tester, uk.newGame);
-    await tapText(tester, '⚙');
+    await tapHeader(tester, 'settings');
 
     final row = find.byKey(const ValueKey('settings.about'));
     await tester.scrollUntilVisible(row, 200, scrollable: find.byType(Scrollable).first);
@@ -1249,9 +1257,9 @@ void main() {
     expect(find.text(uk.authorName), findsOneWidget);
 
     // Back leads to the settings, and from them to the game they were opened from.
-    await tapText(tester, uk.backBtn);
+    await tapHeader(tester, 'back');
     expect(find.byType(SettingsScreen), findsOneWidget);
-    await tapText(tester, uk.backBtn);
+    await tapHeader(tester, 'back');
     expect(find.text(uk.newRound), findsOneWidget);
   });
 
@@ -1395,6 +1403,29 @@ void main() {
     }
   });
 
+  group('the top bar', () {
+    testWidgets('is as tall on every screen and runs under the status bar', (tester) async {
+      tester.view.physicalSize = const Size(1206, 2622);
+      tester.view.devicePixelRatio = 3;
+      tester.view.padding = const FakeViewPadding(top: 186, bottom: 102);
+      tester.view.viewPadding = const FakeViewPadding(top: 186, bottom: 102);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(const DebertsApp());
+      await tester.pumpAndSettle();
+      Rect header() => tester.getRect(find.byKey(const ValueKey('header')));
+
+      await tapText(tester, uk.settingsBtn);
+      final settings = header();
+      expect(settings.top, 0);
+      await tapHeader(tester, 'back');
+      await tapText(tester, uk.rulesBtn);
+      expect(header(), settings);
+      await tapHeader(tester, 'back');
+      await tapText(tester, uk.newGame);
+      expect(header(), settings);
+    });
+  });
+
   group('landscape game screen', () {
     const sizes = [Size(932, 430), Size(914, 411), Size(830, 411), Size(1280, 800)];
 
@@ -1430,6 +1461,96 @@ void main() {
         });
       }
     }
+  });
+
+  testWidgets('a phone on its side names the held points at the foot of the form', (tester) async {
+    SharedPreferences.setMockInitialValues({'deberc_lang': 'uk'});
+    tester.view.physicalSize = const Size(914, 411);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const DebertsApp());
+    await tester.pumpAndSettle();
+    await tapText(tester, uk.newGame);
+
+    // The two sides split the deal, so its points are left hanging.
+    await press(tester, '8');
+    await press(tester, '1');
+    await tapText(tester, uk.save);
+
+    final held = find.byKey(const ValueKey('held'));
+    expect(find.descendant(of: find.byType(EntryPanel), matching: held), findsOneWidget);
+    expect(find.text(uk.heldMsg(81)), findsOneWidget);
+    final panel = tester.getRect(find.byType(EntryPanel));
+    expect(tester.getRect(held).bottom, closeTo(panel.bottom, 12));
+    expect(tester.getRect(held).right, lessThan(panel.center.dx));
+  });
+
+  group('a phone on its side', () {
+    Future<void> start(WidgetTester tester, GameRules rules, Map<String, Object> prefs) async {
+      SharedPreferences.setMockInitialValues({'deberc_lang': 'uk', ...prefs});
+      tester.view.physicalSize = const Size(830, 411);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(DebertsApp(rules: rules));
+      await tester.pumpAndSettle();
+      await tapText(tester, uk.newGame);
+    }
+
+    testWidgets('gives Cancel and Save the size of the keys', (tester) async {
+      await start(tester, GameRules.deberc, {});
+      Rect around(Finder finder) => tester.getRect(find.ancestor(of: finder, matching: find.byType(Container)).first);
+      final one = around(find.descendant(of: find.byType(EntryPanel), matching: find.text('1')));
+      final cancel = tester.getRect(find.byKey(const ValueKey('cancel')));
+      final save = around(find.text(uk.save));
+      expect(cancel.width, closeTo(one.width, 0.5));
+      expect(cancel.left, closeTo(one.left, 0.5));
+      expect(cancel.height, closeTo(one.height, 0.5));
+      expect(save.height, closeTo(one.height, 0.5));
+    });
+
+    for (final rules in GameRules.all.where((r) => !r.hasContracts)) {
+      testWidgets('puts the ${rules.id} wheel under the sides', (tester) async {
+        await start(tester, rules, {'deberc_value_input': 'wheel'});
+        final wheel = tester.getRect(find.byKey(const ValueKey('valueWheel')));
+        final first = tester.getRect(find.byKey(const ValueKey('taker.0')));
+        final last = tester.getRect(find.byKey(const ValueKey('taker.1')));
+        expect(wheel.top, greaterThan(last.bottom));
+        expect(wheel.left, closeTo(first.left, 0.5));
+        expect(wheel.width, closeTo(first.width, 0.5));
+        expect(wheel.bottom, lessThanOrEqualTo(411));
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('ends the wheel above the held points', (tester) async {
+      await start(tester, GameRules.deberc, {'deberc_value_input': 'wheel'});
+      await press(tester, '8');
+      await press(tester, '1');
+      await tapText(tester, uk.save);
+      final wheel = tester.getRect(find.byKey(const ValueKey('valueWheel')));
+      expect(wheel.bottom, lessThanOrEqualTo(tester.getRect(find.byKey(const ValueKey('held'))).top));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('keeps the circles and sticks sheet compact', (tester) async {
+      await start(tester, GameRules.deberc, {'deberc_style': 'traditional'});
+      await press(tester, '8');
+      await press(tester, '1');
+      await tapText(tester, uk.save);
+      final first = tester.getRect(find.byKey(const ValueKey('sheet.0')));
+      final second = tester.getRect(find.byKey(const ValueKey('sheet.1')));
+      expect(second.bottom - first.top, lessThan(165));
+      // What is left stands at the far edge of the name's line, the marks
+      // under the name.
+      final name = tester.getRect(find.descendant(of: find.byKey(const ValueKey('sheet.0')), matching: find.byType(Text)).first);
+      final left = tester.getRect(find.descendant(of: find.byKey(const ValueKey('sheet.0')), matching: find.textContaining('ще')));
+      final marks = tester.getRect(find.byType(TraditionalScore).first);
+      expect(left.right, greaterThan(first.right - 24));
+      expect(left.center.dy, closeTo(name.center.dy, 6));
+      expect(marks.top, greaterThanOrEqualTo(name.bottom));
+      expect(marks.left, closeTo(name.left, 0.5));
+      expect(tester.takeException(), isNull);
+    });
   });
 
   group('the screen orientation', () {

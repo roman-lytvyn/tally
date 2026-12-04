@@ -70,7 +70,7 @@ const _en = [
     'After each deal tap "New round", pick the side that won the bidding, set its bid with − and +, mark a '
         'coinche or surcoinche, count the announcements and type the points of one side; the app works out the '
         'rest, adds the bid, spots a failed contract and keeps track of who deals.',
-    'Tap any deal in the history to correct or delete it, and ↶ to undo the last one.',
+    'Tap any deal in the history to correct or delete it, and ↩︎ to undo the last one.',
   ]),
 ];
 
@@ -134,7 +134,7 @@ const _fr = [
     'Après chaque donne, appuyez sur « Nouvelle donne », choisissez le camp qui a remporté les enchères, réglez son '
         'contrat avec − et +, indiquez une coinche ou une surcoinche, comptez les annonces et saisissez les points '
         'd\'un camp ; l\'application calcule le reste, ajoute le contrat, repère une chute et suit qui distribue.',
-    'Touchez une donne de l\'historique pour la corriger ou la supprimer, et ↶ pour annuler la dernière.',
+    'Touchez une donne de l\'historique pour la corriger ou la supprimer, et ↩︎ pour annuler la dernière.',
   ]),
 ];
 
@@ -198,7 +198,7 @@ const _uk = [
     'Після кожної роздачі натисніть «Нова роздача», виберіть сторону, що виграла торгівлю, встановіть її '
         'замовлення кнопками − і +, позначте куанш чи сюркуанш, порахуйте комбінації та введіть очки однієї '
         'сторони; застосунок порахує решту, додасть замовлення, помітить провал і стежитиме, хто роздає.',
-    'Торкніться будь-якої роздачі в історії, щоб виправити чи видалити її, а ↶ — щоб скасувати останню.',
+    'Торкніться будь-якої роздачі в історії, щоб виправити чи видалити її, а ↩︎ — щоб скасувати останню.',
   ]),
 ];
 
@@ -262,7 +262,7 @@ const _bg = [
     'След всяка раздача натиснете „Нова раздача", изберете страната, спечелила наддаването, задайте обявата ѝ с − и '
         '+, отбележете коанш или сюркоанш, пребройте анонсите и въведете точките на едната страна; приложението '
         'изчислява останалото, добавя обявата, разпознава провален договор и следи кой раздава.',
-    'Докоснете която и да е раздача в историята, за да я поправите или изтриете, и ↶, за да отмените последната.',
+    'Докоснете която и да е раздача в историята, за да я поправите или изтриете, и ↩︎, за да отмените последната.',
   ]),
 ];
 
@@ -326,7 +326,7 @@ const _hr = [
     'Nakon svakog dijeljenja dodirnite „Novo dijeljenje", odaberite stranu koja je dobila licitaciju, postavite '
         'njezinu licitaciju s − i +, označite coinche ili surcoinche, prebrojite zvanja i upišite bodove jedne '
         'strane; aplikacija izračuna ostalo, dodaje licitaciju, prepoznaje pali ugovor i prati tko dijeli.',
-    'Dodirnite bilo koje dijeljenje u povijesti da ga ispravite ili izbrišete, a ↶ da poništite zadnje.',
+    'Dodirnite bilo koje dijeljenje u povijesti da ga ispravite ili izbrišete, a ↩︎ da poništite zadnje.',
   ]),
 ];
 
@@ -391,7 +391,7 @@ const _nl = [
     'Tik na elk spel op ‘Nieuw spel\', kies de partij die het bieden won, stel haar bod in met − en +, geef een '
         'coinche of surcoinche aan, tel de roem en voer de punten van één partij in; de app rekent de rest uit, '
         'telt het bod erbij, ziet een mislukt contract en houdt bij wie deelt.',
-    'Tik op een spel in de lijst om het te verbeteren of te verwijderen, en op ↶ om het laatste ongedaan te maken.',
+    'Tik op een spel in de lijst om het te verbeteren of te verwijderen, en op ↩︎ om het laatste ongedaan te maken.',
   ]),
 ];
 
@@ -453,6 +453,6 @@ const _ar = [
     'بعد كل جولة اضغط «جولة جديدة»، واختر الطرف الذي فاز بالمزايدة، وحدّد مزايدته بـ− و+، وعلّم الكوانش أو '
         'السوركوانش، واحسب المشاريع، واكتب نقاط أحد الطرفين؛ يحسب التطبيق الباقي، ويضيف المزايدة، ويكشف العقد '
         'الفاشل، ويتابع من يوزّع.',
-    'اضغط على أي جولة في السجل لتصحيحها أو حذفها، و↶ للتراجع عن الأخيرة.',
+    'اضغط على أي جولة في السجل لتصحيحها أو حذفها، و↩︎ للتراجع عن الأخيرة.',
   ]),
 ];

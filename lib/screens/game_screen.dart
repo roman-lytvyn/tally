@@ -5,6 +5,7 @@ import '../l10n.dart';
 import '../layout.dart';
 import '../models.dart';
 import '../scoring.dart';
+import '../widgets/app_header.dart';
 import '../widgets/entry_panel.dart';
 import '../widgets/traditional_score.dart';
 
@@ -97,16 +98,17 @@ class _GameScreenState extends State<GameScreen> {
       child: Scaffold(
       backgroundColor: t.bg,
       body: SafeArea(
-        // In two panes the top bar's colour runs to the screen edges, so the
-        // sides are kept clear of cutouts and buttons inside the bar and the
-        // panes instead.
+        // The top bar's colour runs under the status bar and, in two panes, to
+        // the side edges, so the bar and the panes keep clear of cutouts and
+        // buttons themselves.
+        top: false,
         left: !wide,
         right: !wide,
         // The popup lies over the game, which stays in place underneath.
         child: wide
             ? Column(children: [
                 // The top bar spans both columns.
-                _buildHeader(sideInset: MediaQuery.paddingOf(context)),
+                _buildHeader(),
                 Expanded(child: Padding(padding: EdgeInsets.only(left: MediaQuery.paddingOf(context).left, right: MediaQuery.paddingOf(context).right), child: Row(children: [
                   Expanded(child: _buildScoreColumn(newRoundButton: false)),
                   Container(width: 1, color: t.bdr),
@@ -126,18 +128,25 @@ class _GameScreenState extends State<GameScreen> {
     // On a tall landscape window the score block is drawn slightly larger, but
     // never so much that its type outgrows the entry panel beside it.
     final grow = newRoundButton ? 1.0 : ((box.maxHeight + 64 - 430) / 370 * 0.8 + 1).clamp(1.0, 1.15);
-    return Column(
+    final column = Column(
       children: [
         if (newRoundButton) _buildHeader(),
         _enlarged(grow, Column(children: [
           _buildScoreSection(),
           if (!isTraditional) _buildProgressBars(),
-          if (widget.tally.held > 0) _buildHeld(),
+          // On a short window the entry panel names them instead.
+          if (widget.tally.held > 0 && !_shortWindow) _buildHeld(),
         ])),
         Expanded(child: _buildRoundsList()),
         if (newRoundButton) _buildNewRound(),
       ],
     );
+    // A phone on its side has little height: the type is set a step smaller
+    // and a large system font is held back, so the history stays in view.
+    if (!_shortWindow) return column;
+    final media = MediaQuery.of(context);
+    final scale = (media.textScaler.scale(14) / 14).clamp(0.0, 1.1) * 0.9;
+    return MediaQuery(data: media.copyWith(textScaler: TextScaler.linear(scale)), child: column);
   });
 
   /// [child] drawn [factor] times larger across the full width.
@@ -156,11 +165,13 @@ class _GameScreenState extends State<GameScreen> {
   /// The permanent entry column of the landscape layout. Like the popup it
   /// shrinks whole on a short screen rather than scrolling.
   Widget _buildDockedEntry(int? editing) {
-    // On a short window the panel is laid out in two panes and gets more width.
+    // On a short window the panel is laid out in two panes and gets more width,
+    // still leaving the score and the history a good part of the screen.
     final short = MediaQuery.sizeOf(context).height < _shortHeight;
     final screenWidth = math.min(MediaQuery.sizeOf(context).width, maxWideAppWidth);
+    final usable = screenWidth - MediaQuery.paddingOf(context).horizontal;
     final width = short
-        ? (screenWidth * 0.66).clamp(_entryMinWidth, 800.0)
+        ? (usable * 0.58).clamp(_entryTwoPaneWidth, 680.0)
         : (screenWidth * 0.44).clamp(_entryMinWidth, 560.0);
     return SizedBox(
       width: width,
@@ -184,6 +195,7 @@ class _GameScreenState extends State<GameScreen> {
                 key: ValueKey(_session),
                 docked: true,
                 sideBySide: short,
+                heldPoints: short && widget.tally.held > 0 ? widget.tally.held : null,
                 theme: t, strings: strings, rules: widget.rules, teamNames: teamNames, dealer: dealer,
                 firstToBid: (dealer + 1) % sides, dealerMustPlay: widget.dealerMustPlay, tieRule: widget.tieRule,
                 valueWheel: widget.valueInput == 'wheel',
@@ -222,8 +234,8 @@ class _GameScreenState extends State<GameScreen> {
   /// The least height the docked panel is laid out at before it shrinks whole.
   static const double _entryMinHeight = 600;
 
-  /// The narrowest the two-pane entry panel is laid out; each pane needs about half.
-  static const double _entryTwoPaneWidth = 690;
+  /// The narrowest the two-pane entry panel is laid out: the form and the keypad.
+  static const double _entryTwoPaneWidth = 440;
 
   /// Below this window height the docked entry panel is laid out in two panes.
   static const double _shortHeight = 560;
@@ -233,7 +245,9 @@ class _GameScreenState extends State<GameScreen> {
   /// so it never scrolls.
   Widget _buildEntryPopup(int? editing) => ColoredBox(
     color: Colors.black54,
-    child: LayoutBuilder(builder: (context, area) => FittedBox(
+    child: SafeArea(
+      bottom: false,
+      child: LayoutBuilder(builder: (context, area) => FittedBox(
       fit: BoxFit.scaleDown,
       alignment: Alignment.bottomCenter,
       child: SizedBox(
@@ -250,57 +264,76 @@ class _GameScreenState extends State<GameScreen> {
           onDelete: editing != null ? _deleteEntry : null,
         ),
       ),
-    )),
+    ))),
   );
 
-  Widget _buildHeader({EdgeInsets sideInset = EdgeInsets.zero}) => Container(
-    decoration: BoxDecoration(gradient: t.headerGradient),
-    padding: EdgeInsets.fromLTRB(14 + sideInset.left, _shortWindow ? 4 : 10, 14 + sideInset.right, _shortWindow ? 4 : 10),
-    child: Row(children: [
-      _iconBtn(strings.exitBtn, widget.onBack),
-      Expanded(child: Text(strings.appTitle.toUpperCase(), textAlign: TextAlign.center,
+  Widget _buildHeader() {
+    final size = AppHeader.buttonSize(context);
+    return AppHeader(
+      theme: t,
+      back: HeaderButton.back(theme: t, label: strings.exitBtn, onTap: widget.onBack),
+      title: Center(child: Text(strings.appTitle.toUpperCase(),
           maxLines: 1, overflow: TextOverflow.ellipsis,
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: t.tx3, letterSpacing: 0.5))),
-      if (rounds.isNotEmpty) ...[
-        _iconBtn(strings.undoBtn, () { _closeEntry(); widget.onUndo(); }),
-        const SizedBox(width: 8),
+          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: t.tx2, letterSpacing: 0.5))),
+      actions: [
+        if (rounds.isNotEmpty)
+          HeaderButton(key: const ValueKey('header.undo'), theme: t, icon: Icons.undo_rounded,
+              label: strings.undoBtn, onTap: () { _closeEntry(); widget.onUndo(); }),
+        Container(
+          height: size,
+          constraints: BoxConstraints(minWidth: size),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(border: Border.all(color: t.bdr, width: 1.5),
+              borderRadius: BorderRadius.circular(size / 2)),
+          child: Text('#${rounds.length + 1}',
+              style: TextStyle(fontSize: size > 44 ? 18 : 15, fontWeight: FontWeight.w700, color: t.tx2)),
+        ),
+        HeaderButton(key: const ValueKey('header.settings'), theme: t, icon: Icons.settings_outlined,
+            label: strings.settingsBtn, onTap: widget.onSettings),
       ],
-      Container(
-        height: _buttonHeight,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(color: t.surf, borderRadius: BorderRadius.circular(22)),
-        child: Text('#${rounds.length + 1}',
-            style: TextStyle(fontSize: _largeScreen ? 18 : 15, fontWeight: FontWeight.w700, color: t.tx2)),
-      ),
-      const SizedBox(width: 8),
-      _iconBtn('⚙', widget.onSettings),
-    ]),
-  );
+    );
+  }
 
-  /// The height of the buttons on the top bar, the size of a fingertip.
-  static const double _tallButtonHeight = 44;
-
-  /// A short window gets a slimmer top bar, which leaves the entry panel more height.
+  /// A short landscape window, such as a phone on its side.
   bool get _shortWindow => MediaQuery.sizeOf(context).height < _shortHeight && isWideLayout(MediaQuery.sizeOf(context));
-  /// A tablet-sized window gets bigger top-bar buttons, easier to hit.
-  bool get _largeScreen => MediaQuery.sizeOf(context).shortestSide >= 600;
-  double get _buttonHeight => _largeScreen ? 56 : _shortWindow ? 36 : _tallButtonHeight;
-
-  Widget _iconBtn(String label, VoidCallback onTap) => GestureDetector(
-    onTap: onTap,
-    child: Container(
-      height: _buttonHeight,
-      constraints: BoxConstraints(minWidth: _buttonHeight),
-      padding: EdgeInsets.symmetric(horizontal: _largeScreen ? 20 : 14),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(color: t.surf, borderRadius: BorderRadius.circular(12)),
-      child: Text(label, style: TextStyle(fontSize: _largeScreen ? 20 : 16, fontWeight: FontWeight.w600, color: t.tx2)),
-    ),
-  );
 
   /// The score in the way picked in the settings.
-  Widget _buildScoreSection() => isTraditional ? _buildTraditionalScores() : _buildNumericScores();
+  Widget _buildScoreSection() => !isTraditional
+      ? _buildNumericScores()
+      : _shortWindow ? _buildCompactTraditionalScores() : _buildTraditionalScores();
+
+  /// The score sheet on a short window: for each side its name with what is
+  /// left at the far edge, and its marks under them.
+  Widget _buildCompactTraditionalScores() => Padding(
+    padding: const EdgeInsets.fromLTRB(12, 2, 12, 0),
+    child: Column(children: List.generate(sides, (i) => Padding(
+      key: ValueKey('sheet.$i'),
+      padding: const EdgeInsets.only(bottom: 2),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: Row(children: [
+            Flexible(child: Text(teamNames[i], maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: t.teamColor(i)))),
+            if (dealer == i) ...[const SizedBox(width: 6), _dealsBadge(i)],
+          ])),
+          if (_baitsShown(i)) ...[_baitCount(i), const SizedBox(width: 4)],
+          _toGo(i),
+        ]),
+        const SizedBox(height: 2),
+        TraditionalScore(changes: [for (final c in widget.tally.changes) c[i]],
+            u: 24, noteSize: 12, color: t.teamColor(i)),
+        const SizedBox(height: 4),
+        _progressBar(i),
+      ]),
+    ))),
+  );
+
+  Widget _dealsBadge(int i) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+    decoration: BoxDecoration(color: t.teamDim(i), borderRadius: BorderRadius.circular(20)),
+    child: Text(strings.deals, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: t.teamColor(i))),
+  );
 
   Widget _buildTraditionalScores() => Padding(
     padding: const EdgeInsets.fromLTRB(18, 6, 18, 0),
@@ -372,14 +405,15 @@ class _GameScreenState extends State<GameScreen> {
         ])),
       ])))),
       const SizedBox(height: 2),
-      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+      FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisSize: MainAxisSize.min, children: [
         for (var i = 0; i < sides; i++) ...[
           if (i > 0) Padding(padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Text(':', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: t.tx3))),
-          Text('${scores[i]}', style: TextStyle(fontSize: sides > 2 ? 40 : 56, fontWeight: FontWeight.w800,
+          Text('${scores[i]}', style: TextStyle(fontSize: sides > 2 ? 40 : _shortWindow ? 42 : 56,
+              fontWeight: FontWeight.w800,
               height: 1, letterSpacing: -2, color: _leads(i) ? t.teamColor(i) : t.tx)),
         ],
-      ]),
+      ])),
     ]),
   );
 
@@ -457,7 +491,7 @@ class _GameScreenState extends State<GameScreen> {
     }
 
     return ListView.builder(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+      padding: EdgeInsets.symmetric(horizontal: _shortWindow ? 12 : 18, vertical: 8),
       itemCount: rounds.length,
       itemBuilder: (_, idx) {
         final index = rounds.length - 1 - idx;
@@ -467,8 +501,8 @@ class _GameScreenState extends State<GameScreen> {
         return GestureDetector(
           onTap: () => _openEntry(index),
           child: Container(
-            margin: const EdgeInsets.only(bottom: 6),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+            margin: EdgeInsets.only(bottom: _shortWindow ? 4 : 6),
+            padding: EdgeInsets.symmetric(horizontal: _shortWindow ? 8 : 10, vertical: _shortWindow ? 4 : 10),
             decoration: BoxDecoration(
               color: selected ? t.accDim : t.surf,
               border: Border.all(color: selected ? t.accBdr : t.bdr),
@@ -489,7 +523,7 @@ class _GameScreenState extends State<GameScreen> {
                     if (i > 0) Container(
                         key: ValueKey('divider.$index.$i'),
                         width: 1, color: t.bdr,
-                        margin: const EdgeInsets.symmetric(horizontal: 5, vertical: 1)),
+                        margin: EdgeInsets.symmetric(horizontal: _shortWindow ? 3 : 5, vertical: 1)),
                     Expanded(child: _roundScore(r, earned, i, index)),
                   ],
                   SizedBox(
@@ -510,8 +544,8 @@ class _GameScreenState extends State<GameScreen> {
 
   // With three sides the round number and the deal value get only what they need,
   // so the sides' columns take the rest of the row.
-  double get _numberWidth => sides > 2 ? 34 : 54;
-  double get _metaWidth => 54;
+  double get _numberWidth => _shortWindow ? 26 : sides > 2 ? 34 : 54;
+  double get _metaWidth => _shortWindow ? 40 : 54;
 
   Widget _roundMeta(Round r) => Row(
     mainAxisSize: MainAxisSize.min,
@@ -543,7 +577,7 @@ class _GameScreenState extends State<GameScreen> {
     final value = r.isRedeal ? '—' : '${lost ? held : earned[i]}';
     final taker = r.taker == i && !r.isRedeal;
     // Bait and eggs belong to the side that took the trump, so their marks sit
-    // in its column: bait in place of its zero, eggs under the points.
+    // in its column: bait in place of its zero, eggs beside the points.
     final baited = taker && r.isBaited;
     final eggs = taker && r.isTie;
     final style = TextStyle(
@@ -569,32 +603,30 @@ class _GameScreenState extends State<GameScreen> {
             ],
           )
         : points;
-    // Badges go on a line of their own under the points, so the points keep
-    // the same size and position in every row.
+    // Badges stand beside the points, so every row is one line high. In a narrow
+    // column the two shrink together.
     final extras = <Widget>[
-      if (eggs) _badge(strings.badgeEggs, t.egg, t.eggDim, key: ValueKey('eggs.$i')),
+      if (eggs) _badge(strings.badgeEggs, t.egg, t.eggDim, key: ValueKey('eggs.$i'),
+          fontSize: 10, hPad: 5),
       if (baitPenalty > 0)
-        _badge('−$baitPenalty', t.danger, t.dangerDim, key: ValueKey('baitPenalty.$index.$i')),
+        _badge('−$baitPenalty', t.danger, t.dangerDim, key: ValueKey('baitPenalty.$index.$i'),
+            hPad: 5),
       if (noTricksPenalty > 0)
-        _badge(strings.badgeNoTricks(noTricksPenalty), t.danger, t.dangerDim, key: ValueKey('noTricks.$index.$i')),
+        _badge(strings.badgeNoTricks(noTricksPenalty), t.danger, t.dangerDim, key: ValueKey('noTricks.$index.$i'),
+            hPad: 5),
     ];
+    final badges = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [for (var k = 0; k < extras.length; k++) ...[if (k > 0) gap, extras[k]]],
+    );
     return Align(
       child: FittedBox(
         fit: BoxFit.scaleDown,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            marked,
-            if (extras.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [for (var k = 0; k < extras.length; k++) ...[if (k > 0) gap, extras[k]]],
-                ),
-              ),
-          ],
-        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          marked,
+          // The ♠ hangs outside the points, so the badge starts past it.
+          if (extras.isNotEmpty) ...[SizedBox(width: taker && !baited ? 11 : 4), badges],
+        ]),
       ),
     );
   }

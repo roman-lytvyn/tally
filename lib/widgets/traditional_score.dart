@@ -163,19 +163,27 @@ class TraditionalScore extends StatelessWidget {
   final List<int> changes;
   final double u;
   final Color color;
+  /// The type size of the small points; a share of [u] when not given.
+  final double? noteSize;
 
-  const TraditionalScore({super.key, required this.changes, this.u = 30, required this.color});
+  const TraditionalScore({super.key, required this.changes, this.u = 30, required this.color, this.noteSize});
 
   int get value => changes.fold(0, (s, c) => s + c);
 
   @override
   Widget build(BuildContext context) {
+    // Half of a small point lies over the marks, so the room above and below
+    // them only holds the other half. The marks start a little inside their box.
+    final noteType = noteSize ?? u * 0.34;
+    final noteHeight = MediaQuery.maybeTextScalerOf(context)?.scale(noteType) ?? noteType;
+    final inset = u * 0.07;
+    final margin = max(0.0, noteHeight / 2 - inset);
     // Nothing, or a score penalties have taken below nothing, has no marks to
     // write and is written as a number.
     final total = value;
     if (total <= 0) {
       return SizedBox(
-        height: u * 1.8,
+        height: u + margin * 2,
         child: Align(
           alignment: AlignmentDirectional.centerStart,
           child: Text(total == 0 ? '0' : '−${-total}', style: TextStyle(fontSize: u * 0.5,
@@ -186,63 +194,63 @@ class TraditionalScore extends StatelessWidget {
 
     final sheet = ScoreSheet.write(changes);
     final faded = color.withValues(alpha: 0.65);
-    final margin = u * 0.4;
     final gap = u * 0.1;
     final noteGap = u * 0.12;
     final direction = Directionality.of(context);
 
     TextStyle noteStyle(SheetNote n) => TextStyle(
-      fontSize: u * 0.34, height: 1.0, fontWeight: FontWeight.w700,
+      fontSize: noteType, height: 1.0, fontWeight: FontWeight.w700,
       fontFeatures: const [FontFeature.tabularFigures()],
       color: n.crossed ? faded.withValues(alpha: 0.4) : faded,
     );
+    final scaler = MediaQuery.maybeTextScalerOf(context) ?? TextScaler.noScaling;
     Size measure(String text) => (TextPainter(
       text: TextSpan(text: text, style: noteStyle(const SheetNote(0, at: 0))),
       textDirection: direction,
+      textScaler: scaler,
       maxLines: 1,
     )..layout()).size;
     // Every small point is crossed out by the same stroke, whatever its sign.
     final digit = measure('0');
     final stroke = Size(digit.width + u * 0.1, digit.height + u * 0.1);
 
-    // The marks keep their places whatever is written in the margins.
-    final children = <Widget>[];
-    final ends = <double>[0];
-    var x = 0.0;
-    for (final m in sheet.marks) {
-      if (x > 0) x += gap;
-      final w = m.isCircle ? u : _sticksWidth;
-      children.add(PositionedDirectional(
-        start: x, top: margin, width: w, height: u,
-        child: CustomPaint(painter: m.isCircle ? _Circle(color, crossed: m.isComplete) : _Sticks(color, m.value)),
-      ));
-      x += w;
-      ends.add(x);
-    }
-
     // Small points go in the margins, from where their deal's marks ended:
-    // in hand above, owed below, each after whatever is already there.
-    var width = x;
+    // in hand above, owed below, each after whatever is already there. The
+    // marks written later start past them, so no digit lies across a mark and
+    // nothing already written moves.
+    final pad = u * 0.05;
+    final children = <Widget>[];
+    var end = 0.0;
+    var notesEnd = 0.0;
     final cursor = {true: 0.0, false: 0.0};
-    for (final n in sheet.notes) {
-      final owed = n.value < 0;
-      final start = max(ends[n.at], cursor[owed]!);
-      final w = measure(n.label).width;
-      children.add(PositionedDirectional(
-        start: start,
-        top: owed ? margin + u : 0,
-        height: margin,
-        child: Align(
-          alignment: owed ? AlignmentDirectional.topStart : AlignmentDirectional.bottomStart,
+    for (var k = 0; k <= sheet.marks.length; k++) {
+      for (final n in sheet.notes.where((n) => n.at == k)) {
+        final owed = n.value < 0;
+        final start = max(k == 0 ? 0.0 : end + pad, cursor[owed]!);
+        final w = measure(n.label).width;
+        children.add(PositionedDirectional(
+          start: start,
+          top: owed ? margin + u - inset - noteHeight / 2 : margin + inset - noteHeight / 2,
           child: CustomPaint(
             foregroundPainter: n.crossed ? _Slash(faded, u * 0.05, stroke) : null,
             child: Text(n.label, maxLines: 1, softWrap: false, style: noteStyle(n)),
           ),
-        ),
+        ));
+        cursor[owed] = start + w + noteGap;
+        notesEnd = max(notesEnd, start + w);
+      }
+      if (k == sheet.marks.length) break;
+      final m = sheet.marks[k];
+      final x = max(k == 0 ? 0.0 : end + gap, notesEnd == 0 ? 0.0 : notesEnd + pad);
+      final w = m.isCircle ? u : _sticksWidth;
+      children.insert(k, PositionedDirectional(
+        key: ValueKey('mark.$k'),
+        start: x, top: margin, width: w, height: u,
+        child: CustomPaint(painter: m.isCircle ? _Circle(color, crossed: m.isComplete) : _Sticks(color, m.value)),
       ));
-      cursor[owed] = start + w + noteGap;
-      if (start + w > width) width = start + w;
+      end = x + w;
     }
+    final width = max(end, notesEnd);
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,

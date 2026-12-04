@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../theme.dart';
 import '../l10n.dart';
 import '../layout.dart';
+import '../widgets/app_header.dart';
 import '../widgets/welcome_panel.dart';
 
 /// The version the build was given; a local build has none.
@@ -27,38 +28,16 @@ class AboutScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final large = MediaQuery.sizeOf(context).shortestSide >= 600;
     final size = MediaQuery.sizeOf(context);
     final wide = isWideLayout(size);
     return Scaffold(
       backgroundColor: t.bg,
       body: Column(
         children: [
-          Container(
-            decoration: BoxDecoration(gradient: t.headerGradient),
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(18, 12, 18, 14),
-                child: Row(children: [
-                  GestureDetector(
-                    onTap: onBack,
-                    child: Container(
-                      padding: EdgeInsets.symmetric(horizontal: large ? 22 : 13, vertical: large ? 14 : 7),
-                      decoration: BoxDecoration(color: t.surf, borderRadius: BorderRadius.circular(10)),
-                      child: Text(strings.backBtn,
-                          style: TextStyle(fontSize: large ? 20 : 13, fontWeight: FontWeight.w600, color: t.tx2)),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Flexible(child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(strings.aboutTitle,
-                        style: TextStyle(fontSize: large ? 26 : 20, fontWeight: FontWeight.w800, color: t.tx)),
-                  )),
-                ]),
-              ),
-            ),
+          AppHeader(
+            theme: t,
+            back: HeaderButton.back(theme: t, label: strings.backBtn, onTap: onBack),
+            title: HeaderTitle(theme: t, text: strings.aboutTitle),
           ),
           Expanded(
             // A wide window shows the presentation of the start screen beside the details.

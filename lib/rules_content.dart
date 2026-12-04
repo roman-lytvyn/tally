@@ -102,7 +102,7 @@ const _en = [
   RulesSection('Keeping the score in the app', [
     'After each deal tap "New round", pick who took the trump, count the declarations and type the points of '
         'one side; the app works out the rest, spots bait and eggs, and keeps track of who deals.',
-    'Tap any deal in the history to correct or delete it, and ↶ to undo the last one.',
+    'Tap any deal in the history to correct or delete it, and ↩︎ to undo the last one.',
   ]),
 ];
 
@@ -172,7 +172,7 @@ const _uk = [
   RulesSection('Як вести рахунок у застосунку', [
     'Після кожної роздачі натисни «Нова роздача», обери, хто взяв козир, порахуй комбінації та введи очки '
         'однієї сторони; решту застосунок порахує сам, помітить байт і яйця та стежитиме, хто роздає.',
-    'Торкнися будь-якої роздачі в історії, щоб виправити чи видалити її, а ↶ скасовує останню.',
+    'Торкнися будь-якої роздачі в історії, щоб виправити чи видалити її, а ↩︎ скасовує останню.',
   ]),
 ];
 
@@ -246,7 +246,7 @@ const _fr = [
     'Après chaque donne, touchez « Nouvelle donne », choisissez qui a pris l\'atout, comptez les annonces et '
         'saisissez les points d\'un camp ; l\'application calcule le reste, repère le dedans et le litige, et sait '
         'qui donne.',
-    'Touchez une donne de l\'historique pour la corriger ou la supprimer, et ↶ pour annuler la dernière.',
+    'Touchez une donne de l\'historique pour la corriger ou la supprimer, et ↩︎ pour annuler la dernière.',
   ]),
 ];
 
@@ -315,7 +315,7 @@ const _bg = [
   RulesSection('Как се води резултатът в приложението', [
     'След всяка раздача натиснете „Нова раздача", изберете кой е взел коза, пребройте анонсите и въведете точките '
         'на едната страна; приложението изчислява останалото, разпознава байт и яйца и следи кой раздава.',
-    'Докоснете която и да е раздача в историята, за да я поправите или изтриете, и ↶, за да отмените последната.',
+    'Докоснете която и да е раздача в историята, за да я поправите или изтриете, и ↩︎, за да отмените последната.',
   ]),
 ];
 
@@ -385,7 +385,7 @@ const _hr = [
   RulesSection('Vođenje rezultata u aplikaciji', [
     'Nakon svakog dijeljenja dodirnite „Novo dijeljenje", odaberite tko je uzeo aduta, prebrojite zvanja i upišite '
         'bodove jedne strane; aplikacija izračuna ostalo, prepoznaje bait i jaja i prati tko dijeli.',
-    'Dodirnite bilo koje dijeljenje u povijesti da ga ispravite ili izbrišete, a ↶ da poništite zadnje.',
+    'Dodirnite bilo koje dijeljenje u povijesti da ga ispravite ili izbrišete, a ↩︎ da poništite zadnje.',
   ]),
 ];
 
@@ -457,7 +457,7 @@ const _nl = [
   RulesSection('De stand bijhouden in de app', [
     'Tik na elk spel op ‘Nieuw spel\', kies wie troef nam, tel de roem en voer de punten van één partij in; de app '
         'rekent de rest uit, ziet bait en eieren en houdt bij wie deelt.',
-    'Tik op een spel in de lijst om het te verbeteren of te verwijderen, en op ↶ om het laatste ongedaan te maken.',
+    'Tik op een spel in de lijst om het te verbeteren of te verwijderen, en op ↩︎ om het laatste ongedaan te maken.',
   ]),
 ];
 
@@ -524,6 +524,6 @@ const _ar = [
   RulesSection('تسجيل النتيجة في التطبيق', [
     'بعد كل جولة اضغط «جولة جديدة»، واختر من أخذ الحكم، واحسب المشاريع، واكتب نقاط أحد الطرفين؛ يحسب التطبيق '
         'الباقي، ويكشف البايت والبيض، ويتابع من يوزّع.',
-    'اضغط على أي جولة في السجل لتصحيحها أو حذفها، و↶ للتراجع عن الأخيرة.',
+    'اضغط على أي جولة في السجل لتصحيحها أو حذفها، و↩︎ للتراجع عن الأخيرة.',
   ]),
 ];

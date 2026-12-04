@@ -69,8 +69,8 @@ class AppStrings {
   String get newGame         => _t('Нова гра ♠', 'New game ♠', 'Nouvelle partie ♠', 'Нова игра ♠', 'Nova igra ♠', 'Nieuw spel ♠', 'لعبة جديدة ♠');
   String get continuePrev    => _t('Продовжити попередню →', 'Continue previous →', 'Reprendre la partie →',
       'Продължи предишната →', 'Nastavi prethodnu →', 'Vorig spel hervatten →', 'متابعة اللعبة السابقة ←');
-  String get settingsBtn     => _t('⚙ Налаштування', '⚙ Settings', '⚙ Réglages', '⚙ Настройки', '⚙ Postavke', '⚙ Instellingen', '⚙ الإعدادات');
-  String get rulesBtn        => _t('📖 Правила', '📖 Rules', '📖 Règles', '📖 Правила', '📖 Pravila', '📖 Regels', '📖 القواعد');
+  String get settingsBtn     => _t('Налаштування', 'Settings', 'Réglages', 'Настройки', 'Postavke', 'Instellingen', 'الإعدادات');
+  String get rulesBtn        => _t('Правила', 'Rules', 'Règles', 'Правила', 'Pravila', 'Regels', 'القواعد');
   String get rulesTitle      => _t('Правила', 'Rules', 'Règles', 'Правила', 'Pravila', 'Regels', 'القواعد');
 
   // About
@@ -228,8 +228,8 @@ class AppStrings {
           'Страна без нито една взятка в раздачата (записани 0 точки) губи $points точки', 'Strana koja u dijeljenju nije uzela nijedan štih (upisano 0 bodova) gubi $points bodova', 'Een partij die in een spel geen slag haalde (0 punten ingevuld) verliest $points punten', 'الطرف الذي لم يأخذ أي أكلة في الجولة (أُدخل 0) يخسر $points نقطة');
 
   // Game
-  String get exitBtn         => _t('← Вихід', '← Exit', '← Quitter', '← Изход', '← Izlaz', '← Stoppen', '→ خروج');
-  String get undoBtn         => '↶';
+  String get exitBtn         => _t('Вихід', 'Exit', 'Quitter', 'Изход', 'Izlaz', 'Stoppen', 'خروج');
+  String get undoBtn         => _t('Скасувати', 'Undo', 'Annuler', 'Отмени', 'Poništi', 'Ongedaan maken', 'تراجع');
   String get deals           => _t('роздає', 'deals', 'donne', 'раздава', 'dijeli', 'geeft', 'يوزّع');
   String get badgeRedeal     => _t('ПЕРЕЗДАЧА', 'REDEAL', 'REDONNE', 'ПРЕРАЗДАВАНЕ', 'NOVO DIJELJENJE', 'OPNIEUW GEVEN', 'إعادة توزيع');
   String get allPassed       => _t('Усі пасували — перездача', 'Everyone passed — redeal', 'Tout le monde passe — redonne',
@@ -259,12 +259,12 @@ class AppStrings {
   String get winLabel        => _t('перемагають!', 'win!', 'gagnent !', 'печелят!', 'pobjeđuju!', 'winnen!', 'يفوزون!');
   String get winLabelOne     => _t('перемагає!', 'wins!', 'gagne !', 'печели!', 'pobjeđuje!', 'wint!', 'يفوز!');
   String get finalScore      => _t('Фінальний рахунок', 'Final score', 'Score final', 'Краен резултат', 'Konačni rezultat', 'Eindstand', 'النتيجة النهائية');
-  String get undoLastRound   => _t('↶ Скасувати останню роздачу', '↶ Undo the last round', '↶ Annuler la dernière donne',
-      '↶ Отмени последната раздача', '↶ Poništi zadnje dijeljenje', '↶ Laatste spel ongedaan maken', '↶ تراجع عن الجولة الأخيرة');
+  String get undoLastRound   => _t('Скасувати останню роздачу', 'Undo the last round', 'Annuler la dernière donne',
+      'Отмени последната раздача', 'Poništi zadnje dijeljenje', 'Laatste spel ongedaan maken', 'تراجع عن الجولة الأخيرة');
 
   // Settings
   String get settingsTitle   => _t('Налаштування', 'Settings', 'Réglages', 'Настройки', 'Postavke', 'Instellingen', 'الإعدادات');
-  String get backBtn         => _t('← Назад', '← Back', '← Retour', '← Назад', '← Natrag', '← Terug', '→ رجوع');
+  String get backBtn         => _t('Назад', 'Back', 'Retour', 'Назад', 'Natrag', 'Terug', 'رجوع');
   String get appearance      => _t('Зовнішній вигляд', 'Appearance', 'Apparence', 'Външен вид', 'Izgled', 'Weergave', 'المظهر');
   String get themeLabel      => _t('Тема', 'Theme', 'Thème', 'Тема', 'Tema', 'Thema', 'السمة');
   String get themeLight      => _t('Світла', 'Light', 'Clair', 'Светла', 'Svijetla', 'Licht', 'فاتحة');

@@ -54,7 +54,10 @@ class SetupScreen extends StatelessWidget {
         decoration: BoxDecoration(gradient: t.setupGradient),
         child: wide
             ? Row(children: [
-                Expanded(flex: halves ? 50 : 38, child: WelcomePanel(theme: t, strings: strings, footer: Wrap(children: _links()))),
+                Expanded(flex: halves ? 50 : 38, child: WelcomePanel(theme: t, strings: strings, 
+                    // Both links share one line and shrink together.
+                    footer: FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart,
+                        child: Row(mainAxisSize: MainAxisSize.min, children: _links())))),
                 Container(width: 1, color: t.bdr),
                 Expanded(flex: halves ? 50 : 62, child: Center(child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 640),
@@ -198,19 +201,28 @@ class SetupScreen extends StatelessWidget {
 
   /// The Rules and Settings links.
   List<Widget> _links() {
-    Widget link(String label, VoidCallback onTap) => Builder(builder: (context) {
+    Widget link(IconData icon, String label, VoidCallback onTap) => Builder(builder: (context) {
       // Big enough to hit with a finger; bigger still on a tablet-sized screen.
       final large = MediaQuery.sizeOf(context).shortestSide >= 600;
       return TextButton(
         style: TextButton.styleFrom(
           minimumSize: Size(large ? 120 : 96, large ? 56 : 48),
-          padding: EdgeInsets.symmetric(horizontal: large ? 26 : 20, vertical: 12),
+          padding: EdgeInsets.symmetric(horizontal: large ? 26 : 8, vertical: 12),
         ),
         onPressed: onTap,
-        child: Text(label, style: TextStyle(fontSize: large ? 20 : 15, color: t.tx2)),
+        // The icon and its label stay on one line, shrinking where a large
+        // system font leaves them too little room.
+        child: FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: large ? 24 : 19, color: t.tx2),
+          const SizedBox(width: 7),
+          Text(label, maxLines: 1, style: TextStyle(fontSize: large ? 20 : 15, color: t.tx2)),
+        ])),
       );
     });
-    return [link(strings.rulesBtn, onRules), link(strings.settingsBtn, onSettings)];
+    return [
+      link(Icons.menu_book_outlined, strings.rulesBtn, onRules),
+      link(Icons.settings_outlined, strings.settingsBtn, onSettings),
+    ];
   }
 
   Widget _nameInput(int i, bool compact) => _TeamInput(
@@ -259,13 +271,18 @@ class SetupScreen extends StatelessWidget {
   Widget _ghostBtn(String label, VoidCallback onTap, {bool compact = false}) => GestureDetector(
     onTap: onTap,
     child: Container(
-      padding: EdgeInsets.symmetric(vertical: compact ? 11 : 17),
+      padding: EdgeInsets.symmetric(horizontal: 8, vertical: compact ? 11 : 17),
       decoration: BoxDecoration(
         border: Border.all(color: t.bdr, width: 1.5),
         borderRadius: BorderRadius.circular(15),
       ),
       alignment: Alignment.center,
-      child: Text(label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: t.tx2)),
+      // The short window's pinned button stays one line high.
+      child: compact
+          ? FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1,
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: t.tx2)))
+          : Text(label, textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: t.tx2)),
     ),
   );
 }

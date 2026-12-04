@@ -30,12 +30,15 @@ class EntryPanel extends StatefulWidget {
   final bool docked;
   /// Lays the keypad and buttons beside the form instead of below it.
   final bool sideBySide;
+  /// Points waiting for the winner of the next deal, to be named at the foot
+  /// of the form when it sits beside the keypad.
+  final int? heldPoints;
 
   const EntryPanel({
     super.key, required this.theme, required this.strings, required this.rules,
     required this.teamNames, required this.dealer, required this.firstToBid,
     required this.dealerMustPlay, required this.tieRule,
-    this.valueWheel = false, this.initial, this.number, this.docked = false, this.sideBySide = false,
+    this.valueWheel = false, this.initial, this.number, this.docked = false, this.sideBySide = false, this.heldPoints,
     required this.onCancel, required this.onSave, this.onDelete,
   });
 
@@ -119,6 +122,9 @@ class _EntryPanelState extends State<EntryPanel> {
   /// one after it, as the taker usually wins the deal and the defenders, who
   /// took fewer cards, count theirs. The taker is the side worked out.
   int _firstCounted(int taker) => (taker + 1) % _sides;
+
+  /// The choice of the deberc holder, brought into view when it appears.
+  final _debercRow = GlobalKey();
 
   /// Whether the next digit replaces the number the active side shows rather
   /// than adding to it.
@@ -229,6 +235,51 @@ class _EntryPanelState extends State<EntryPanel> {
   @override
   Widget build(BuildContext context) {
     final score = _score;
+    final side = widget.sideBySide;
+    // The points of each side; beside the form they sit over the keypad.
+    final scoreRow = Container(
+      decoration: BoxDecoration(color: t.surf, borderRadius: BorderRadius.circular(13)),
+      padding: EdgeInsets.all(side ? 4 : 9),
+      child: Row(
+        crossAxisAlignment: side ? CrossAxisAlignment.stretch : CrossAxisAlignment.center,
+        children: [
+          for (var i = 0; i < _sides; i++) ...[
+            // The colon keeps the highlighted side as far away as the row's edges do.
+            if (i > 0) Padding(
+              padding: EdgeInsets.symmetric(horizontal: side ? 4 : 9),
+              child: Center(child: Text(':', style: TextStyle(fontSize: 18, color: t.tx3, fontWeight: FontWeight.w700))),
+            ),
+            Expanded(child: _teamInput(i, score[i])),
+          ],
+        ],
+      ),
+    );
+
+    // What the entry as it stands would mean.
+    final messages = <Widget>[
+      if (_debercBy != null)
+        _hint('✦', s.debercWins(widget.teamNames[_debercBy!]), t.acc, t.accDim)
+      else ...[
+        if (_yaytsia)
+          _hint('🥚', s.eggsMsg(widget.tieRule, _hanging, _names(_round.opponents)), t.egg, t.eggDim),
+        if (_baited)
+          _hint('⚠', s.baitMsg(_names(_round.baitTakers), _baitValue), t.danger, t.dangerDim),
+        if (_doubledWin)
+          _hint(s.doublingMark(_doubling), s.takesAllMsg(widget.teamNames[_taker], scoreRound(_round)[_taker]),
+              t.acc, t.accDim),
+        if (_gahwa)
+          _hint(s.doublingMark(_doubling), s.gahwaWins(widget.teamNames[_round.countedWinner]), t.acc, t.accDim),
+        // Card points are entered, so a deal scored in game points, or
+        // with its bid added, shows what it adds to the score.
+        if ((_c != null || _bid != null) && _complete && !_yaytsia && !_baited && !_doubledWin && !_gahwa)
+          _hint('=', s.recordedMsg(scoreRound(_round)), t.acc, t.accDim),
+        // Beside the keypad the points left over from earlier deals are
+        // named here rather than over the history.
+        if (side && widget.heldPoints != null)
+          KeyedSubtree(key: const ValueKey('held'),
+              child: _hint('', s.heldMsg(widget.heldPoints!), t.egg, t.eggDim)),
+      ],
+    ];
 
     final upper = <Widget>[
           // An earlier round names itself and who dealt in it; for a new one the
@@ -245,9 +296,9 @@ class _EntryPanelState extends State<EntryPanel> {
             ),
             const SizedBox(height: 8),
           ],
-          if (_wheel) _takerAndWheel() else _takerRow(),
+          if (_wheel && !side) _takerAndWheel() else _takerRow(),
           if (widget.rules.hasContracts) ...[
-            const SizedBox(height: _gap),
+            SizedBox(height: _g),
             _choiceRow([
               for (final c in widget.rules.contracts)
                 (ValueKey('contract.${c.id}'), s.contractName(c.id), _contract == c.id,
@@ -258,14 +309,14 @@ class _EntryPanelState extends State<EntryPanel> {
           ],
           // A contra and a re-contra are said about the contract the taker set.
           if (widget.rules.hasDoubling && !_doublingsWithContracts) ...[
-            const SizedBox(height: _gap),
+            SizedBox(height: _g),
             _choiceRow([for (final d in _doublings) _doublingChoice(d)]),
           ],
           if (_wheel && _bid != null) ...[
-            const SizedBox(height: _gap),
+            SizedBox(height: _g),
             _bidRow(),
           ] else if (!_wheel && (_hasValue || _bid != null)) ...[
-            const SizedBox(height: _gap),
+            SizedBox(height: _g),
             _valueSection(),
           ],
           if (_keptBy != null && _debercBy == null) ...[
@@ -274,106 +325,141 @@ class _EntryPanelState extends State<EntryPanel> {
           ],
           if (_debercBy != null) ...[
             const SizedBox(height: 6),
-            _sideRow(s.debercBy, _debercBy!, '✦', (i) => setState(() => _debercBy = i)),
-            SizedBox(height: widget.sideBySide ? 4 : 6),
-            _hint('✦', s.debercWins(widget.teamNames[_debercBy!]), t.acc, t.accDim),
-          ] else ...[
-          SizedBox(height: widget.sideBySide ? 4 : 8),
-          // score input row
-          _fillIf(Container(
-            decoration: BoxDecoration(color: t.surf, borderRadius: BorderRadius.circular(13)),
-            padding: EdgeInsets.all(widget.sideBySide ? 4 : 9),
-            child: Row(
-              crossAxisAlignment: widget.sideBySide ? CrossAxisAlignment.stretch : CrossAxisAlignment.center,
-              children: [
-                for (var i = 0; i < _sides; i++) ...[
-                  // The colon keeps the highlighted side as far away as the row's edges do.
-                  if (i > 0) Padding(
-                    padding: EdgeInsets.symmetric(horizontal: widget.sideBySide ? 4 : 9),
-                    child: Center(child: Text(':', style: TextStyle(fontSize: 18, color: t.tx3, fontWeight: FontWeight.w700))),
-                  ),
-                  Expanded(child: _teamInput(i, score[i])),
-                ],
-              ],
-            ),
-          )),
-          if (_yaytsia) ...[
-            SizedBox(height: widget.sideBySide ? 4 : 6),
-            _hint('🥚', s.eggsMsg(widget.tieRule, _hanging, _names(_round.opponents)), t.egg, t.eggDim),
+            KeyedSubtree(key: _debercRow,
+                child: _sideRow(s.debercBy, _debercBy!, '✦', (i) => setState(() => _debercBy = i))),
+          ] else if (!side) ...[
+            const SizedBox(height: 8),
+            scoreRow,
           ],
-          if (_baited) ...[
-            SizedBox(height: widget.sideBySide ? 4 : 6),
-            _hint('⚠', s.baitMsg(_names(_round.baitTakers), _baitValue), t.danger, t.dangerDim),
-          ],
-          if (_doubledWin) ...[
-            SizedBox(height: widget.sideBySide ? 4 : 6),
-            _hint(s.doublingMark(_doubling), s.takesAllMsg(widget.teamNames[_taker], scoreRound(_round)[_taker]),
-                t.acc, t.accDim),
-          ],
-          if (_gahwa) ...[
-            SizedBox(height: widget.sideBySide ? 4 : 6),
-            _hint(s.doublingMark(_doubling), s.gahwaWins(widget.teamNames[_round.countedWinner]), t.acc, t.accDim),
-          ],
-          // Card points are entered, so a deal scored in game points, or
-          // with its bid added, shows what it adds to the score.
-          if ((_c != null || _bid != null) && _complete && !_yaytsia && !_baited && !_doubledWin && !_gahwa) ...[
-            SizedBox(height: widget.sideBySide ? 4 : 6),
-            _hint('=', s.recordedMsg(scoreRound(_round)), t.acc, t.accDim),
-          ],
-          ],
+          if (!side) for (final message in messages) ...[const SizedBox(height: 6), message],
     ];
-    final lower = <Widget>[
-          // The keypad stays in place while a deberc is recorded, so the
-          // Deberc key beside 0 can switch it off again.
-          _fillNumpad ? Expanded(child: _buildNumpad()) : _buildNumpad(),
-          const SizedBox(height: 8),
-          // actions
-          Row(children: [
-            _ghostBtn(s.cancel, widget.onCancel),
-            if (widget.onDelete != null) ...[
-              const SizedBox(width: 6),
-              _deleteBtn(),
-            ],
-            // With three players it is the points that tell which opponent
-            // takes the deal, so bait cannot be recorded without them.
-            if (_debercBy == null && _sides == 2) ...[
-              const SizedBox(width: 6),
-              _baitBtn(),
-            ],
-            const SizedBox(width: 6),
-            Expanded(child: _saveBtn()),
-          ]),
+    // The keypad stays in place while a deberc is recorded, so the Deberc key
+    // beside 0 can switch it off again.
+    final numpad = _fillNumpad ? Expanded(child: _buildNumpad()) : _buildNumpad();
+    // With three players it is the points that tell which opponent takes the
+    // deal, so bait cannot be recorded without them.
+    final extras = <Widget>[
+      if (widget.onDelete != null) _deleteBtn(),
+      if (_debercBy == null && _sides == 2) _baitBtn(),
     ];
+    final actions = Row(children: [
+      _ghostBtn(s.cancel, widget.onCancel),
+      for (final extra in extras) ...[SizedBox(width: _g), extra],
+      SizedBox(width: _g),
+      Expanded(child: _saveBtn()),
+    ]);
     return Container(
       decoration: BoxDecoration(
         color: t.bg,
         border: widget.docked ? null : Border(top: BorderSide(color: t.bdr)),
         borderRadius: widget.docked ? null : const BorderRadius.vertical(top: Radius.circular(18)),
       ),
-      padding: EdgeInsets.fromLTRB(18, widget.docked ? 12 : 10, 18, widget.docked ? 12 : 18),
-      // On a short wide window the keypad sits beside the form, so the panel
-      // fits the height at its natural size.
-      child: widget.sideBySide
-          ? Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              // The form takes the full height: the score box grows into what
-              // the rows above it leave free, and scrolls only if they do not fit.
-              Expanded(child: LayoutBuilder(builder: (context, box) => SingleChildScrollView(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: box.maxHeight),
-                  child: IntrinsicHeight(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: upper),
-                  ),
+      padding: side
+          ? const EdgeInsets.fromLTRB(12, 8, 12, 8)
+          : EdgeInsets.fromLTRB(18, widget.docked ? 12 : 10, 18, widget.docked ? 12 : 18),
+      // On a short wide window the points, a compact keypad and the buttons
+      // sit beside the form, like a calculator, so the form gets the full height.
+      child: side
+          ? LayoutBuilder(builder: (context, box) => Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: _smallerType(context, _formPane(upper, messages))),
+                const SizedBox(width: 10),
+                SizedBox(
+                  width: (box.maxWidth * 0.52).clamp(200.0, 300.0),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    if (_debercBy == null) ...[
+                      SizedBox(height: _scoreRowHeight, child: scoreRow),
+                      SizedBox(height: _g),
+                    ],
+                    Expanded(child: _keypadAndActions(extras)),
+                  ]),
                 ),
-              ))),
-              const SizedBox(width: 16),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: lower)),
-            ])
+              ],
+            ))
           : Column(
               mainAxisSize: widget.docked ? MainAxisSize.max : MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [...upper, const SizedBox(height: 8), ...lower],
+              children: [...upper, const SizedBox(height: 8), numpad, const SizedBox(height: 8), actions],
             ),
     );
+  }
+
+  /// The keypad with the buttons as its last row: every button is as high as
+  /// a key, Cancel as wide as one, and the rest share the other two columns.
+  Widget _keypadAndActions(List<Widget> extras) => LayoutBuilder(builder: (context, box) {
+    final keyWidth = (box.maxWidth - 2 * _gap) / 3;
+    final keyHeight = (box.maxHeight - 4 * _gap) / 5;
+    return Column(children: [
+      Expanded(child: _buildNumpad()),
+      const SizedBox(height: _gap),
+      SizedBox(
+        height: keyHeight,
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SizedBox(key: const ValueKey('cancel'), width: keyWidth, child: _ghostBtn(s.cancel, widget.onCancel)),
+          const SizedBox(width: _gap),
+          if (extras.isNotEmpty) ...[
+            SizedBox(width: keyWidth, child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              for (final (i, extra) in extras.indexed) ...[
+                if (i > 0) const SizedBox(width: 4),
+                Expanded(child: extra),
+              ],
+            ])),
+            const SizedBox(width: _gap),
+          ],
+          Expanded(child: _saveBtn()),
+        ]),
+      ),
+    ]);
+  });
+
+  /// The form beside the keypad with the messages at its foot. A value wheel
+  /// takes the room left between them. The form
+  /// scrolls only if it does not fit the height left to it.
+  Widget _formPane(List<Widget> form, List<Widget> messages) => LayoutBuilder(builder: (context, pane) {
+    // The room the sides, the redeal, the value and the smallest wheel need,
+    // and about as much again for each message.
+    final needed = _takerHeaderHeight + (_sides + 1) * (_rowH + _g) + 22 + 2 * _g + _minWheel;
+    final fills = _wheel && pane.maxHeight >= needed + messages.length * 48;
+    final rows = [
+      ...form,
+      if (_wheel) ...[
+        SizedBox(height: _g),
+        SizedBox(height: 22, child: Center(child: _wheelValue())),
+        SizedBox(height: _g),
+      ],
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (fills) ...[
+          ...rows,
+          Expanded(child: _valueWheelBox(null)),
+        ] else
+          Expanded(child: SingleChildScrollView(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [...rows, if (_wheel) _valueWheelBox(_minWheel)]),
+          )),
+        if (messages.isNotEmpty)
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: pane.maxHeight * 0.55),
+            child: SingleChildScrollView(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [for (final message in messages) ...[const SizedBox(height: 4), message]]),
+            ),
+          ),
+      ],
+    );
+  });
+
+  static const double _minWheel = 72;
+
+  /// [child] with type a step smaller than the system asks for, for a short
+  /// window.
+  Widget _smallerType(BuildContext context, Widget child) {
+    final media = MediaQuery.of(context);
+    final scale = (media.textScaler.scale(14) / 14).clamp(0.0, 1.1) * 0.9;
+    return MediaQuery(data: media.copyWith(textScaler: TextScaler.linear(scale)), child: child);
   }
 
   Widget _hint(String icon, String text, Color color, Color bg) {
@@ -385,8 +471,10 @@ class _EntryPanelState extends State<EntryPanel> {
           borderRadius: BorderRadius.circular(10)),
       padding: EdgeInsets.symmetric(horizontal: tight ? 10 : 12, vertical: tight ? 5 : 9),
       child: Row(children: [
-        Text(icon, style: TextStyle(fontSize: tight ? 13 : 15, color: color)),
-        SizedBox(width: tight ? 6 : 8),
+        if (icon.isNotEmpty) ...[
+          Text(icon, style: TextStyle(fontSize: tight ? 13 : 15, color: color)),
+          SizedBox(width: tight ? 6 : 8),
+        ],
         Expanded(child: Text(text, style: TextStyle(fontSize: tight ? 12 : 14, fontWeight: FontWeight.w700, color: color))),
       ]),
     );
@@ -394,15 +482,20 @@ class _EntryPanelState extends State<EntryPanel> {
 
   /// What the sides below are picked for, and the way to record a redeal
   /// when the rules allow one.
-  double get _takerHeaderHeight => widget.dealerMustPlay ? 20 : _headerHeight;
+  double get _takerHeaderHeight => widget.dealerMustPlay || _redealBelow ? 20 : _headerHeight;
+
+  /// Beside the keypad the form is too narrow to hold the redeal button next
+  /// to the caption, so it takes a line under the sides.
+  bool get _redealBelow => widget.sideBySide && !widget.dealerMustPlay;
 
   // Without the redeal button the label alone sets the height, so it sits at the top edge.
   Widget _takerHeader() => SizedBox(
         height: _takerHeaderHeight,
         child: Row(children: [
-          Text(s.trumpTakenBy, style: TextStyle(fontSize: 14, color: t.tx2, fontWeight: FontWeight.w600)),
+          Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(s.trumpTakenBy, maxLines: 1,
+              style: TextStyle(fontSize: 14, color: t.tx2, fontWeight: FontWeight.w600)))),
           const SizedBox(width: 10),
-          if (!widget.dealerMustPlay)
+          if (!widget.dealerMustPlay && !_redealBelow)
             Expanded(child: Align(
               alignment: AlignmentDirectional.centerEnd,
               child: _redealBtn(),
@@ -414,14 +507,14 @@ class _EntryPanelState extends State<EntryPanel> {
     key: const ValueKey('redeal'),
     onTap: () => widget.onSave(Round.redeal(dealer: _dealer, sides: _sides, gv: widget.rules.cardPoints)),
     child: Container(
-      height: 36,
+      height: widget.sideBySide ? 32 : 36,
       padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
         color: t.surf,
         border: Border.all(color: t.bdr, width: 1.5),
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
+      child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
         Icon(Icons.refresh, size: 16, color: t.tx2),
         const SizedBox(width: 4),
         Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(s.allPassed, maxLines: 1,
@@ -441,23 +534,33 @@ class _EntryPanelState extends State<EntryPanel> {
     if (_nothingTyped) _startInput(_firstCounted(i));
   });
 
-  /// Who took the trump, the sides next to each other.
+  /// Who took the trump: the sides next to each other, or in the narrow
+  /// form beside the keypad each on a line of its own.
   Widget _takerRow() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       _takerHeader(),
       const SizedBox(height: 4),
-      SizedBox(
-        height: _rowHeight,
-        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          for (var i = 0; i < _sides; i++) ...[
-            if (i > 0) const SizedBox(width: _gap),
-            Expanded(key: ValueKey('taker.$i'), child: _sideChip(i, _taker == i, '♠', () => _pickTaker(i))),
-          ],
-        ]),
-      ),
+      if (widget.sideBySide)
+        for (var i = 0; i < _sides; i++) ...[
+          if (i > 0) SizedBox(height: _g),
+          SizedBox(key: ValueKey('taker.$i'), height: _rowH, child: _takerChip(i)),
+        ]
+      else
+        SizedBox(
+          height: _rowH,
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            for (var i = 0; i < _sides; i++) ...[
+              if (i > 0) const SizedBox(width: _gap),
+              Expanded(key: ValueKey('taker.$i'), child: _takerChip(i)),
+            ],
+          ]),
+        ),
+      if (_redealBelow) ...[SizedBox(height: _g), _redealBtn()],
     ],
   );
+
+  Widget _takerChip(int i) => _sideChip(i, _taker == i, '♠', () => _pickTaker(i));
 
   /// Who took the trump, the sides one under another in a column wide enough
   /// for long names, beside the wheel the value of the deal is picked on.
@@ -465,29 +568,34 @@ class _EntryPanelState extends State<EntryPanel> {
     Expanded(flex: 3, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _takerHeader(),
       for (var i = 0; i < _sides; i++) ...[
-        SizedBox(height: i == 0 ? 4 : _gap),
-        SizedBox(key: ValueKey('taker.$i'), height: _rowHeight,
+        SizedBox(height: i == 0 ? 4 : _g),
+        SizedBox(key: ValueKey('taker.$i'), height: _rowH,
             child: _sideChip(i, _taker == i, '♠', () => _pickTaker(i))),
       ],
     ])),
     const SizedBox(width: _gap),
     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SizedBox(height: _takerHeaderHeight, child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: Text(s.dealValue(_gv),
-          key: const ValueKey('dealValue'), maxLines: 1,
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: t.acc))))),
+      SizedBox(height: _takerHeaderHeight, child: Center(child: _wheelValue())),
       const SizedBox(height: 4),
-      Container(
-        key: const ValueKey('valueWheel'),
-        height: _sides * _rowHeight + (_sides - 1) * _gap,
-        decoration: BoxDecoration(color: t.nk, borderRadius: BorderRadius.circular(12)),
-        clipBehavior: Clip.antiAlias,
-        child: _ValueWheel(
-          theme: t, values: widget.rules.dealValues, value: _gv,
-          onChanged: (gv) => setState(() => _decl = Declarations.fromGv(gv, widget.rules)),
-        ),
-      ),
+      _valueWheelBox(_sides * _rowH + (_sides - 1) * _g),
     ])),
   ]);
+
+  /// The value of the deal picked on the wheel.
+  Widget _wheelValue() => FittedBox(fit: BoxFit.scaleDown, child: Text(s.dealValue(_gv),
+      key: const ValueKey('dealValue'), maxLines: 1,
+      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: t.acc)));
+
+  Widget _valueWheelBox(double? height) => Container(
+    key: const ValueKey('valueWheel'),
+    height: height,
+    decoration: BoxDecoration(color: t.nk, borderRadius: BorderRadius.circular(12)),
+    clipBehavior: Clip.antiAlias,
+    child: _ValueWheel(
+      theme: t, values: widget.rules.dealValues, value: _gv,
+      onChanged: (gv) => setState(() => _decl = Declarations.fromGv(gv, widget.rules)),
+    ),
+  );
 
   /// The value is picked on a wheel instead of counted up from declarations.
   bool get _wheel => widget.valueWheel && !widget.rules.hasContracts;
@@ -505,7 +613,7 @@ class _EntryPanelState extends State<EntryPanel> {
     children: [
       if (_bid != null)
         SizedBox(
-          height: _rowHeight,
+          height: _rowH,
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             if (_hasValue) ...[
               Expanded(child: _valueLabel()),
@@ -515,26 +623,38 @@ class _EntryPanelState extends State<EntryPanel> {
           ]),
         )
       else
-        SizedBox(height: 30, child: _valueLabel()),
+        SizedBox(height: widget.sideBySide ? 22 : 30, child: _valueLabel()),
       if (_allowed.isNotEmpty) ...[
-        const SizedBox(height: _gap),
+        SizedBox(height: _g),
         _declarationGrid(),
       ],
     ],
   );
 
-  /// The declarations caption, and the value of the deal.
-  Widget _valueLabel() => Row(children: [
-    Expanded(child: FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: AlignmentDirectional.centerStart,
-      child: Text(s.declarations, maxLines: 1,
-          style: TextStyle(fontSize: 14, color: t.tx2, fontWeight: FontWeight.w600)),
-    )),
-    const SizedBox(width: 8),
-    Text(s.dealValue(_gv), key: const ValueKey('dealValue'), maxLines: 1,
-        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: t.acc)),
-  ]);
+  /// The declarations caption, and the value of the deal. Sharing a narrow
+  /// pane with the bid, the value goes under the caption.
+  Widget _valueLabel() {
+    final caption = Text(s.declarations, maxLines: 1,
+        style: TextStyle(fontSize: 14, color: t.tx2, fontWeight: FontWeight.w600));
+    final value = Text(s.dealValue(_gv), key: const ValueKey('dealValue'), maxLines: 1,
+        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: t.acc));
+    if (widget.sideBySide && _bid != null) {
+      return FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: AlignmentDirectional.centerStart,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [caption, value]),
+      );
+    }
+    return Row(children: [
+      Expanded(child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: AlignmentDirectional.centerStart,
+        child: caption,
+      )),
+      const SizedBox(width: 8),
+      value,
+    ]);
+  }
 
   /// The declarations the deal can have, two to a row, or three when there are
   /// so many that two would push the keypad off a phone.
@@ -543,10 +663,10 @@ class _EntryPanelState extends State<EntryPanel> {
     final perRow = kinds.length > 4 ? 3 : 2;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       for (var i = 0; i < kinds.length; i += perRow) ...[
-        if (i > 0) const SizedBox(height: _gap),
+        if (i > 0) SizedBox(height: _g),
         SizedBox(
           // The border is drawn inside, so the cell is taller by its width.
-          height: _rowHeight + 3,
+          height: _rowH + 3,
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             for (var j = i; j < i + perRow; j++) ...[
               if (j > i) const SizedBox(width: _gap),
@@ -628,7 +748,7 @@ class _EntryPanelState extends State<EntryPanel> {
       );
     }
     return Container(
-      height: _rowHeight,
+      height: _rowH,
       decoration: BoxDecoration(
         color: t.accDim,
         border: Border.all(color: t.accBdr, width: 1.5),
@@ -646,7 +766,7 @@ class _EntryPanelState extends State<EntryPanel> {
 
   /// Options side by side, the selected ones marked.
   Widget _choiceRow(List<(Key, String, bool, VoidCallback)> options) => SizedBox(
-    height: _rowHeight,
+    height: _rowH,
     child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       for (final (i, (key, label, on, onTap)) in options.indexed) ...[
         if (i > 0) const SizedBox(width: _gap),
@@ -670,31 +790,52 @@ class _EntryPanelState extends State<EntryPanel> {
   );
 
   static const double _rowHeight = 46;
+  /// The height of the points over the keypad in the two-pane layout.
+  static const double _scoreRowHeight = 52;
   static const double _headerHeight = 40;
   static const double _gap = 6;
 
-  /// A label followed by one chip per side, the [selected] one marked.
-  Widget _sideRow(String label, int selected, String mark, void Function(int) onSelect) => Row(children: [
-    Text(label, style: TextStyle(fontSize: 14, color: t.tx2, fontWeight: FontWeight.w600)),
-    const SizedBox(width: 8),
-    for (var i = 0; i < widget.teamNames.length; i++) ...[
-      if (i > 0) const SizedBox(width: _gap),
-      Expanded(child: SizedBox(height: 40, child: _sideChip(i, selected == i, mark, () => onSelect(i)))),
-    ],
-  ]);
+  // Beside the keypad the window is short, so the rows are lower and closer.
+  double get _rowH => widget.sideBySide ? 32 : _rowHeight;
+  double get _g => widget.sideBySide ? 4 : _gap;
+
+  /// A label followed by one chip per side, the [selected] one marked. In
+  /// the narrow form beside the keypad the label goes over the chips.
+  Widget _sideRow(String label, int selected, String mark, void Function(int) onSelect) {
+    final caption = Text(label, style: TextStyle(fontSize: 14, color: t.tx2, fontWeight: FontWeight.w600));
+    final chips = Row(children: [
+      for (var i = 0; i < widget.teamNames.length; i++) ...[
+        if (i > 0) const SizedBox(width: _gap),
+        Expanded(child: SizedBox(
+            height: widget.sideBySide ? _rowH : 40, child: _sideChip(i, selected == i, mark, () => onSelect(i)))),
+      ],
+    ]);
+    return widget.sideBySide
+        ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [caption, const SizedBox(height: 2), chips])
+        : Row(children: [caption, const SizedBox(width: 8), Expanded(child: chips)]);
+  }
 
   Widget _debercKey() {
     final on = _debercBy != null;
     return GestureDetector(
       key: const ValueKey('deberc'),
-      onTap: () => setState(() => _debercBy = on ? null : _taker),
+      onTap: () {
+        setState(() => _debercBy = on ? null : _taker);
+        // Beside the keypad the form may be taller than the window.
+        if (!on && widget.sideBySide) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            final row = _debercRow.currentContext;
+            if (row != null) Scrollable.ensureVisible(row, alignment: 1, duration: const Duration(milliseconds: 200));
+          });
+        }
+      },
       // Once pressed the key looks like the win it stands for.
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         decoration: BoxDecoration(
           gradient: on ? t.ctaGradient : null,
           color: on ? null : t.nk,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(12),
           boxShadow: on ? [BoxShadow(color: t.acc.withValues(alpha: 0.45), blurRadius: 10)] : null,
         ),
         alignment: Alignment.center,
@@ -709,19 +850,21 @@ class _EntryPanelState extends State<EntryPanel> {
   }
 
   Widget _sideChip(int i, bool on, String mark, VoidCallback onTap) {
+    final name = Text('${on ? '$mark ' : ''}${widget.teamNames[i]}', maxLines: 1, overflow: TextOverflow.ellipsis,
+        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: on ? t.teamColor(i) : t.tx2));
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        padding: EdgeInsets.symmetric(horizontal: widget.sideBySide ? 4 : 8, vertical: widget.sideBySide ? 2 : 6),
         decoration: BoxDecoration(
           color: on ? t.teamDim(i) : Colors.transparent,
           border: Border.all(color: on ? t.teamColor(i) : t.bdr, width: 1.5),
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(12),
         ),
         alignment: Alignment.center,
-        child: Text('${on ? '$mark ' : ''}${widget.teamNames[i]}', maxLines: 1, overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: on ? t.teamColor(i) : t.tx2)),
+        // In the narrow form a name shrinks rather than being cut off.
+        child: widget.sideBySide ? FittedBox(fit: BoxFit.scaleDown, child: name) : name,
       ),
     );
   }
@@ -741,8 +884,8 @@ class _EntryPanelState extends State<EntryPanel> {
           color: active ? t.surf2 : Colors.transparent,
           borderRadius: BorderRadius.circular(9),
         ),
-        child: Column(
-          mainAxisSize: widget.sideBySide ? MainAxisSize.max : MainAxisSize.min,
+        child: _shrunkBesideForm(Column(
+          mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(widget.teamNames[idx],
@@ -751,20 +894,22 @@ class _EntryPanelState extends State<EntryPanel> {
             const SizedBox(height: 2),
             Text(
               shown != null ? '$shown' : '—',
-              style: TextStyle(fontSize: widget.sideBySide ? 26 : 30, fontWeight: FontWeight.w800, height: 1.1,
+              style: TextStyle(fontSize: widget.sideBySide ? 24 : 30, fontWeight: FontWeight.w800, height: 1.1,
                   color: shown != null ? t.tx : t.tx3),
             ),
           ],
-        ),
+        )),
       ),
     );
   }
 
+  /// Over the keypad the score box has a fixed height, so [child] shrinks into
+  /// it under a large system font.
+  Widget _shrunkBesideForm(Widget child) =>
+      widget.sideBySide ? Center(child: FittedBox(fit: BoxFit.scaleDown, child: child)) : child;
+
   /// The docked panel gives its keypad the height the column leaves free.
   bool get _fillNumpad => widget.sideBySide || widget.docked;
-
-  /// In the two-pane layout [child] grows to the height the pane leaves free.
-  Widget _fillIf(Widget child) => widget.sideBySide ? Expanded(child: child) : child;
 
   Widget _buildNumpad() {
     const keys = ['1','2','3','4','5','6','7','8','9','','0','⌫'];
@@ -780,7 +925,7 @@ class _EntryPanelState extends State<EntryPanel> {
           child: Container(
             decoration: BoxDecoration(
               color: isDel ? t.nkDel : t.nk,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(12),
             ),
             alignment: Alignment.center,
             child: Text(k, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w600,
@@ -812,14 +957,17 @@ class _EntryPanelState extends State<EntryPanel> {
     );
   }
 
+  Widget _ghostText(String label) =>
+      Text(label, maxLines: 1, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: t.tx2));
+
   Widget _ghostBtn(String label, VoidCallback onTap) => GestureDetector(
     onTap: onTap,
     child: Container(
       height: _rowHeight,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
+      padding: EdgeInsets.symmetric(horizontal: widget.sideBySide ? 6 : 14),
       alignment: Alignment.center,
       decoration: BoxDecoration(color: t.surf, borderRadius: BorderRadius.circular(12)),
-      child: Text(label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: t.tx2)),
+      child: widget.sideBySide ? FittedBox(fit: BoxFit.scaleDown, child: _ghostText(label)) : _ghostText(label),
     ),
   );
 
@@ -855,25 +1003,28 @@ class _EntryPanelState extends State<EntryPanel> {
       onTap: _confirmDelete,
       child: Container(
         height: _rowHeight,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
+        padding: EdgeInsets.symmetric(horizontal: widget.sideBySide ? 2 : 12),
         decoration: BoxDecoration(color: t.dangerDim, borderRadius: BorderRadius.circular(12)),
         child: Icon(Icons.delete_outline, size: 23, color: t.danger),
       ),
     ),
   );
 
+  Widget _baitText() =>
+      Text(s.bait, maxLines: 1, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: t.danger));
+
   Widget _baitBtn() => GestureDetector(
     onTap: _bait,
     child: Container(
       height: _rowHeight,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
+      padding: EdgeInsets.symmetric(horizontal: widget.sideBySide ? 2 : 14),
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: t.dangerDim,
         border: Border.all(color: t.danger.withValues(alpha: 0.3), width: 1.5),
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Text(s.bait, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: t.danger)),
+      child: widget.sideBySide ? FittedBox(fit: BoxFit.scaleDown, child: _baitText()) : _baitText(),
     ),
   );
 
@@ -883,15 +1034,16 @@ class _EntryPanelState extends State<EntryPanel> {
       onTap: enabled ? _save : null,
       child: Container(
         height: _rowHeight,
+        padding: const EdgeInsets.symmetric(horizontal: 4),
         decoration: BoxDecoration(
           gradient: enabled ? t.ctaGradient : null,
           color: enabled ? null : t.acc.withValues(alpha: 0.15),
           borderRadius: BorderRadius.circular(12),
         ),
         alignment: Alignment.center,
-        child: Text(s.save,
+        child: FittedBox(fit: BoxFit.scaleDown, child: Text(s.save, maxLines: 1,
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700,
-                color: enabled ? const Color(0xFF111111) : t.tx3)),
+                color: enabled ? const Color(0xFF111111) : t.tx3))),
       ),
     );
   }
