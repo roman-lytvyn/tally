@@ -296,7 +296,7 @@ class _EntryPanelState extends State<EntryPanel> {
             ),
             const SizedBox(height: 8),
           ],
-          if (_wheel) _takerAndWheel() else _takerRow(),
+          if (_wheel && !side) _takerAndWheel() else _takerRow(),
           if (widget.rules.hasContracts) ...[
             SizedBox(height: _g),
             _choiceRow([
@@ -336,21 +336,15 @@ class _EntryPanelState extends State<EntryPanel> {
     // The keypad stays in place while a deberc is recorded, so the Deberc key
     // beside 0 can switch it off again.
     final numpad = _fillNumpad ? Expanded(child: _buildNumpad()) : _buildNumpad();
-    // Beside the keypad the buttons share its narrow column, so with more
-    // than two of them the way out is a cross.
-    final crowded = side && (widget.onDelete != null || (_debercBy == null && _sides == 2));
+    // With three players it is the points that tell which opponent takes the
+    // deal, so bait cannot be recorded without them.
+    final extras = <Widget>[
+      if (widget.onDelete != null) _deleteBtn(),
+      if (_debercBy == null && _sides == 2) _baitBtn(),
+    ];
     final actions = Row(children: [
-      crowded ? _closeBtn() : _ghostBtn(s.cancel, widget.onCancel),
-      if (widget.onDelete != null) ...[
-        SizedBox(width: _g),
-        _deleteBtn(),
-      ],
-      // With three players it is the points that tell which opponent
-      // takes the deal, so bait cannot be recorded without them.
-      if (_debercBy == null && _sides == 2) ...[
-        SizedBox(width: _g),
-        _baitBtn(),
-      ],
+      _ghostBtn(s.cancel, widget.onCancel),
+      for (final extra in extras) ...[SizedBox(width: _g), extra],
       SizedBox(width: _g),
       Expanded(child: _saveBtn()),
     ]);
@@ -378,9 +372,7 @@ class _EntryPanelState extends State<EntryPanel> {
                       SizedBox(height: _scoreRowHeight, child: scoreRow),
                       SizedBox(height: _g),
                     ],
-                    numpad,
-                    SizedBox(height: _g),
-                    actions,
+                    Expanded(child: _keypadAndActions(extras)),
                   ]),
                 ),
               ],
@@ -393,24 +385,74 @@ class _EntryPanelState extends State<EntryPanel> {
     );
   }
 
-  /// The form beside the keypad with the messages at its foot. The form
+  /// The keypad with the buttons as its last row: every button is as high as
+  /// a key, Cancel as wide as one, and the rest share the other two columns.
+  Widget _keypadAndActions(List<Widget> extras) => LayoutBuilder(builder: (context, box) {
+    final keyWidth = (box.maxWidth - 2 * _gap) / 3;
+    final keyHeight = (box.maxHeight - 4 * _gap) / 5;
+    return Column(children: [
+      Expanded(child: _buildNumpad()),
+      const SizedBox(height: _gap),
+      SizedBox(
+        height: keyHeight,
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SizedBox(key: const ValueKey('cancel'), width: keyWidth, child: _ghostBtn(s.cancel, widget.onCancel)),
+          const SizedBox(width: _gap),
+          if (extras.isNotEmpty) ...[
+            SizedBox(width: keyWidth, child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              for (final (i, extra) in extras.indexed) ...[
+                if (i > 0) const SizedBox(width: 4),
+                Expanded(child: extra),
+              ],
+            ])),
+            const SizedBox(width: _gap),
+          ],
+          Expanded(child: _saveBtn()),
+        ]),
+      ),
+    ]);
+  });
+
+  /// The form beside the keypad with the messages at its foot. A value wheel
+  /// takes the room left between them. The form
   /// scrolls only if it does not fit the height left to it.
-  Widget _formPane(List<Widget> form, List<Widget> messages) => LayoutBuilder(builder: (context, pane) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Expanded(child: SingleChildScrollView(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: form),
-      )),
-      if (messages.isNotEmpty)
-        ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: pane.maxHeight * 0.55),
-          child: SingleChildScrollView(
+  Widget _formPane(List<Widget> form, List<Widget> messages) => LayoutBuilder(builder: (context, pane) {
+    // The room the sides, the redeal, the value and the smallest wheel need,
+    // and about as much again for each message.
+    final needed = _takerHeaderHeight + (_sides + 1) * (_rowH + _g) + 22 + 2 * _g + _minWheel;
+    final fills = _wheel && pane.maxHeight >= needed + messages.length * 48;
+    final rows = [
+      ...form,
+      if (_wheel) ...[
+        SizedBox(height: _g),
+        SizedBox(height: 22, child: Center(child: _wheelValue())),
+        SizedBox(height: _g),
+      ],
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (fills) ...[
+          ...rows,
+          Expanded(child: _valueWheelBox(null)),
+        ] else
+          Expanded(child: SingleChildScrollView(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [for (final message in messages) ...[const SizedBox(height: 4), message]]),
+                children: [...rows, if (_wheel) _valueWheelBox(_minWheel)]),
+          )),
+        if (messages.isNotEmpty)
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: pane.maxHeight * 0.55),
+            child: SingleChildScrollView(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [for (final message in messages) ...[const SizedBox(height: 4), message]]),
+            ),
           ),
-        ),
-    ],
-  ));
+      ],
+    );
+  });
+
+  static const double _minWheel = 72;
 
   /// [child] with type a step smaller than the system asks for, for a short
   /// window.
@@ -444,7 +486,7 @@ class _EntryPanelState extends State<EntryPanel> {
 
   /// Beside the keypad the form is too narrow to hold the redeal button next
   /// to the caption, so it takes a line under the sides.
-  bool get _redealBelow => widget.sideBySide && !widget.dealerMustPlay && !_wheel;
+  bool get _redealBelow => widget.sideBySide && !widget.dealerMustPlay;
 
   // Without the redeal button the label alone sets the height, so it sits at the top edge.
   Widget _takerHeader() => SizedBox(
@@ -533,22 +575,27 @@ class _EntryPanelState extends State<EntryPanel> {
     ])),
     const SizedBox(width: _gap),
     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SizedBox(height: _takerHeaderHeight, child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: Text(s.dealValue(_gv),
-          key: const ValueKey('dealValue'), maxLines: 1,
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: t.acc))))),
+      SizedBox(height: _takerHeaderHeight, child: Center(child: _wheelValue())),
       const SizedBox(height: 4),
-      Container(
-        key: const ValueKey('valueWheel'),
-        height: _sides * _rowH + (_sides - 1) * _g,
-        decoration: BoxDecoration(color: t.nk, borderRadius: BorderRadius.circular(12)),
-        clipBehavior: Clip.antiAlias,
-        child: _ValueWheel(
-          theme: t, values: widget.rules.dealValues, value: _gv,
-          onChanged: (gv) => setState(() => _decl = Declarations.fromGv(gv, widget.rules)),
-        ),
-      ),
+      _valueWheelBox(_sides * _rowH + (_sides - 1) * _g),
     ])),
   ]);
+
+  /// The value of the deal picked on the wheel.
+  Widget _wheelValue() => FittedBox(fit: BoxFit.scaleDown, child: Text(s.dealValue(_gv),
+      key: const ValueKey('dealValue'), maxLines: 1,
+      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: t.acc)));
+
+  Widget _valueWheelBox(double? height) => Container(
+    key: const ValueKey('valueWheel'),
+    height: height,
+    decoration: BoxDecoration(color: t.nk, borderRadius: BorderRadius.circular(12)),
+    clipBehavior: Clip.antiAlias,
+    child: _ValueWheel(
+      theme: t, values: widget.rules.dealValues, value: _gv,
+      onChanged: (gv) => setState(() => _decl = Declarations.fromGv(gv, widget.rules)),
+    ),
+  );
 
   /// The value is picked on a wheel instead of counted up from declarations.
   bool get _wheel => widget.valueWheel && !widget.rules.hasContracts;
@@ -751,7 +798,6 @@ class _EntryPanelState extends State<EntryPanel> {
   // Beside the keypad the window is short, so the rows are lower and closer.
   double get _rowH => widget.sideBySide ? 32 : _rowHeight;
   double get _g => widget.sideBySide ? 4 : _gap;
-  double get _btnH => widget.sideBySide ? 40 : _rowHeight;
 
   /// A label followed by one chip per side, the [selected] one marked. In
   /// the narrow form beside the keypad the label goes over the chips.
@@ -911,28 +957,17 @@ class _EntryPanelState extends State<EntryPanel> {
     );
   }
 
+  Widget _ghostText(String label) =>
+      Text(label, maxLines: 1, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: t.tx2));
+
   Widget _ghostBtn(String label, VoidCallback onTap) => GestureDetector(
     onTap: onTap,
     child: Container(
-      height: _btnH,
-      padding: EdgeInsets.symmetric(horizontal: widget.sideBySide ? 12 : 14),
+      height: _rowHeight,
+      padding: EdgeInsets.symmetric(horizontal: widget.sideBySide ? 6 : 14),
       alignment: Alignment.center,
       decoration: BoxDecoration(color: t.surf, borderRadius: BorderRadius.circular(12)),
-      child: Text(label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: t.tx2)),
-    ),
-  );
-
-  Widget _closeBtn() => Tooltip(
-    message: s.cancel,
-    child: GestureDetector(
-      key: const ValueKey('cancel'),
-      onTap: widget.onCancel,
-      child: Container(
-        width: _btnH,
-        height: _btnH,
-        decoration: BoxDecoration(color: t.surf, borderRadius: BorderRadius.circular(12)),
-        child: Icon(Icons.close, size: 22, color: t.tx2),
-      ),
+      child: widget.sideBySide ? FittedBox(fit: BoxFit.scaleDown, child: _ghostText(label)) : _ghostText(label),
     ),
   );
 
@@ -967,26 +1002,29 @@ class _EntryPanelState extends State<EntryPanel> {
       key: const ValueKey('delete'),
       onTap: _confirmDelete,
       child: Container(
-        height: _btnH,
-        padding: EdgeInsets.symmetric(horizontal: widget.sideBySide ? 9 : 12),
+        height: _rowHeight,
+        padding: EdgeInsets.symmetric(horizontal: widget.sideBySide ? 2 : 12),
         decoration: BoxDecoration(color: t.dangerDim, borderRadius: BorderRadius.circular(12)),
         child: Icon(Icons.delete_outline, size: 23, color: t.danger),
       ),
     ),
   );
 
+  Widget _baitText() =>
+      Text(s.bait, maxLines: 1, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: t.danger));
+
   Widget _baitBtn() => GestureDetector(
     onTap: _bait,
     child: Container(
-      height: _btnH,
-      padding: EdgeInsets.symmetric(horizontal: widget.sideBySide ? 10 : 14),
+      height: _rowHeight,
+      padding: EdgeInsets.symmetric(horizontal: widget.sideBySide ? 2 : 14),
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: t.dangerDim,
         border: Border.all(color: t.danger.withValues(alpha: 0.3), width: 1.5),
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Text(s.bait, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: t.danger)),
+      child: widget.sideBySide ? FittedBox(fit: BoxFit.scaleDown, child: _baitText()) : _baitText(),
     ),
   );
 
@@ -995,7 +1033,7 @@ class _EntryPanelState extends State<EntryPanel> {
     return GestureDetector(
       onTap: enabled ? _save : null,
       child: Container(
-        height: _btnH,
+        height: _rowHeight,
         padding: const EdgeInsets.symmetric(horizontal: 4),
         decoration: BoxDecoration(
           gradient: enabled ? t.ctaGradient : null,

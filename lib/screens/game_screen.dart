@@ -299,7 +299,52 @@ class _GameScreenState extends State<GameScreen> {
   bool get _shortWindow => MediaQuery.sizeOf(context).height < _shortHeight && isWideLayout(MediaQuery.sizeOf(context));
 
   /// The score in the way picked in the settings.
-  Widget _buildScoreSection() => isTraditional ? _buildTraditionalScores() : _buildNumericScores();
+  Widget _buildScoreSection() => !isTraditional
+      ? _buildNumericScores()
+      : _shortWindow ? _buildCompactTraditionalScores() : _buildTraditionalScores();
+
+  /// The score sheet on a short window: each side on one band, its name and
+  /// what is left to the left of its marks.
+  Widget _buildCompactTraditionalScores() => Padding(
+    padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+    child: Column(children: List.generate(sides, (i) => Padding(
+      key: ValueKey('sheet.$i'),
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Column(children: [
+        Row(children: [
+          SizedBox(
+            width: 112,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Flexible(child: Text(teamNames[i], maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: t.teamColor(i)))),
+                if (dealer == i) ...[const SizedBox(width: 4), _dealsBadge(i)],
+              ]),
+              const SizedBox(height: 2),
+              FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisSize: MainAxisSize.min, children: [
+                _toGo(i),
+                if (_baitsShown(i)) ...[const SizedBox(width: 4), _baitCount(i)],
+              ])),
+            ]),
+          ),
+          const SizedBox(width: 6),
+          Expanded(child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TraditionalScore(changes: [for (final c in widget.tally.changes) c[i]],
+                u: 20, color: t.teamColor(i)),
+          )),
+        ]),
+        const SizedBox(height: 2),
+        _progressBar(i),
+      ]),
+    ))),
+  );
+
+  Widget _dealsBadge(int i) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+    decoration: BoxDecoration(color: t.teamDim(i), borderRadius: BorderRadius.circular(20)),
+    child: Text(strings.deals, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: t.teamColor(i))),
+  );
 
   Widget _buildTraditionalScores() => Padding(
     padding: const EdgeInsets.fromLTRB(18, 6, 18, 0),

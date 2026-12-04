@@ -1482,6 +1482,65 @@ void main() {
     expect(tester.getRect(held).right, lessThan(panel.center.dx));
   });
 
+  group('a phone on its side', () {
+    Future<void> start(WidgetTester tester, GameRules rules, Map<String, Object> prefs) async {
+      SharedPreferences.setMockInitialValues({'deberc_lang': 'uk', ...prefs});
+      tester.view.physicalSize = const Size(830, 411);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(DebertsApp(rules: rules));
+      await tester.pumpAndSettle();
+      await tapText(tester, uk.newGame);
+    }
+
+    testWidgets('gives Cancel and Save the size of the keys', (tester) async {
+      await start(tester, GameRules.deberc, {});
+      Rect around(Finder finder) => tester.getRect(find.ancestor(of: finder, matching: find.byType(Container)).first);
+      final one = around(find.descendant(of: find.byType(EntryPanel), matching: find.text('1')));
+      final cancel = tester.getRect(find.byKey(const ValueKey('cancel')));
+      final save = around(find.text(uk.save));
+      expect(cancel.width, closeTo(one.width, 0.5));
+      expect(cancel.left, closeTo(one.left, 0.5));
+      expect(cancel.height, closeTo(one.height, 0.5));
+      expect(save.height, closeTo(one.height, 0.5));
+    });
+
+    for (final rules in GameRules.all.where((r) => !r.hasContracts)) {
+      testWidgets('puts the ${rules.id} wheel under the sides', (tester) async {
+        await start(tester, rules, {'deberc_value_input': 'wheel'});
+        final wheel = tester.getRect(find.byKey(const ValueKey('valueWheel')));
+        final first = tester.getRect(find.byKey(const ValueKey('taker.0')));
+        final last = tester.getRect(find.byKey(const ValueKey('taker.1')));
+        expect(wheel.top, greaterThan(last.bottom));
+        expect(wheel.left, closeTo(first.left, 0.5));
+        expect(wheel.width, closeTo(first.width, 0.5));
+        expect(wheel.bottom, lessThanOrEqualTo(411));
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('ends the wheel above the held points', (tester) async {
+      await start(tester, GameRules.deberc, {'deberc_value_input': 'wheel'});
+      await press(tester, '8');
+      await press(tester, '1');
+      await tapText(tester, uk.save);
+      final wheel = tester.getRect(find.byKey(const ValueKey('valueWheel')));
+      expect(wheel.bottom, lessThanOrEqualTo(tester.getRect(find.byKey(const ValueKey('held'))).top));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('keeps the circles and sticks sheet compact', (tester) async {
+      await start(tester, GameRules.deberc, {'deberc_style': 'traditional'});
+      await press(tester, '8');
+      await press(tester, '1');
+      await tapText(tester, uk.save);
+      final first = tester.getRect(find.byKey(const ValueKey('sheet.0')));
+      final second = tester.getRect(find.byKey(const ValueKey('sheet.1')));
+      expect(second.bottom - first.top, lessThan(140));
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   group('the screen orientation', () {
     /// The orientations the app last asked the system for.
     Future<List<dynamic>?> requested(WidgetTester tester, Size size, double ratio, {Size? display}) async {
