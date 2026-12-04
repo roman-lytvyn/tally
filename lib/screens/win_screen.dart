@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../theme.dart';
 import '../l10n.dart';
 import '../layout.dart';
+import '../widgets/fireworks.dart';
 
 class WinScreen extends StatelessWidget {
   final AppTheme theme;
@@ -10,12 +11,15 @@ class WinScreen extends StatelessWidget {
   final List<int> scores;
   final int winner;
   final int players;
+  /// Whether the win is celebrated with fireworks.
+  final bool fireworks;
   final VoidCallback onUndo;
   final VoidCallback onNewGame;
 
   const WinScreen({
     super.key, required this.theme, required this.strings, required this.teamNames,
-    required this.scores, required this.winner, this.players = 4, required this.onUndo, required this.onNewGame,
+    required this.scores, required this.winner, this.players = 4, this.fireworks = false,
+    required this.onUndo, required this.onNewGame,
   });
 
   AppTheme get t => theme;
@@ -28,30 +32,33 @@ class WinScreen extends StatelessWidget {
     final tight = size.height < 560;
     return Scaffold(
       backgroundColor: t.bg,
-      body: Container(
-        decoration: BoxDecoration(gradient: t.setupGradient),
-        child: SafeArea(
-          child: wide
-              ? Row(children: [
-                  Expanded(child: _centred(_winner(tight))),
-                  Container(width: 1, color: t.bdr),
-                  Expanded(child: _centred(_summary(tight))),
-                ])
-              : LayoutBuilder(builder: (context, box) => SingleChildScrollView(
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: box.maxHeight),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [_winner(false), const SizedBox(height: 20), _summary(false)],
+      body: Stack(fit: StackFit.expand, children: [
+        Container(
+          decoration: BoxDecoration(gradient: t.setupGradient),
+          child: SafeArea(
+            child: wide
+                ? Row(children: [
+                    Expanded(child: _centred(_winner(tight))),
+                    Container(width: 1, color: t.bdr),
+                    Expanded(child: _centred(_summary(tight))),
+                  ])
+                : LayoutBuilder(builder: (context, box) => SingleChildScrollView(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: box.maxHeight),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [_winner(false), const SizedBox(height: 20), _summary(false)],
+                        ),
                       ),
                     ),
-                  ),
-                )),
+                  )),
+          ),
         ),
-      ),
+        if (fireworks) const Fireworks(),
+      ]),
     );
   }
 

@@ -5,6 +5,7 @@ import '../theme.dart';
 import '../l10n.dart';
 import '../models.dart';
 import '../scoring.dart';
+import 'deberc_dialog.dart';
 
 /// The bottom panel for entering a new deal or correcting a recorded one.
 /// It starts from [initial] when given and is reset by giving it a new key.
@@ -55,8 +56,6 @@ class _EntryPanelState extends State<EntryPanel> {
   late List<int> _entered;
   late int _activeInput;
   late int _taker;
-  /// The side holding a deberc, when one was declared.
-  int? _debercBy;
   /// The side holding what stays with its holder, such as the belote.
   int? _keeper;
   /// The contract of the deal, in a game that has contracts.
@@ -105,7 +104,6 @@ class _EntryPanelState extends State<EntryPanel> {
     final r = widget.initial;
     _taker = r?.taker ?? widget.firstToBid;
     _decl = r?.declarationsIn(widget.rules) ?? Declarations(widget.rules);
-    _debercBy = r?.deberc;
     _keeper = r?.keeper;
     _contract = r?.contract ?? (widget.rules.hasContracts ? widget.rules.contracts.first.id : null);
     _doubling = r?.doubling ?? 1;
@@ -122,9 +120,6 @@ class _EntryPanelState extends State<EntryPanel> {
   /// one after it, as the taker usually wins the deal and the defenders, who
   /// took fewer cards, count theirs. The taker is the side worked out.
   int _firstCounted(int taker) => (taker + 1) % _sides;
-
-  /// The choice of the deberc holder, brought into view when it appears.
-  final _debercRow = GlobalKey();
 
   /// Whether the next digit replaces the number the active side shows rather
   /// than adding to it.
@@ -202,12 +197,17 @@ class _EntryPanelState extends State<EntryPanel> {
   /// The points a tied deal leaves hanging.
   int get _hanging => _c != null ? contractScore(_round).held : _score[_taker] ?? 0;
 
+  /// Records the hand that wins the game once its holder is confirmed, which
+  /// leaves the entry as it was otherwise.
+  Future<void> _declareDeberc() async {
+    final winner = await askDebercWinner(context,
+        theme: t, strings: s, teamNames: widget.teamNames, initial: widget.initial?.deberc);
+    if (winner == null || !mounted) return;
+    widget.onSave(Round(gv: _gv, dealer: _dealer, taker: _taker, score: List.filled(_sides, 0),
+        declarations: _decl, deberc: winner));
+  }
+
   void _save() {
-    if (_debercBy != null) {
-      widget.onSave(Round(gv: _gv, dealer: _dealer, taker: _taker, score: List.filled(_sides, 0),
-          declarations: _decl, deberc: _debercBy));
-      return;
-    }
     if (!_complete) return;
     widget.onSave(_round);
   }
@@ -257,28 +257,24 @@ class _EntryPanelState extends State<EntryPanel> {
 
     // What the entry as it stands would mean.
     final messages = <Widget>[
-      if (_debercBy != null)
-        _hint('✦', s.debercWins(widget.teamNames[_debercBy!]), t.acc, t.accDim)
-      else ...[
-        if (_yaytsia)
-          _hint('🥚', s.eggsMsg(widget.tieRule, _hanging, _names(_round.opponents)), t.egg, t.eggDim),
-        if (_baited)
-          _hint('⚠', s.baitMsg(_names(_round.baitTakers), _baitValue), t.danger, t.dangerDim),
-        if (_doubledWin)
-          _hint(s.doublingMark(_doubling), s.takesAllMsg(widget.teamNames[_taker], scoreRound(_round)[_taker]),
-              t.acc, t.accDim),
-        if (_gahwa)
-          _hint(s.doublingMark(_doubling), s.gahwaWins(widget.teamNames[_round.countedWinner]), t.acc, t.accDim),
-        // Card points are entered, so a deal scored in game points, or
-        // with its bid added, shows what it adds to the score.
-        if ((_c != null || _bid != null) && _complete && !_yaytsia && !_baited && !_doubledWin && !_gahwa)
-          _hint('=', s.recordedMsg(scoreRound(_round)), t.acc, t.accDim),
-        // Beside the keypad the points left over from earlier deals are
-        // named here rather than over the history.
-        if (side && widget.heldPoints != null)
-          KeyedSubtree(key: const ValueKey('held'),
-              child: _hint('', s.heldMsg(widget.heldPoints!), t.egg, t.eggDim)),
-      ],
+      if (_yaytsia)
+        _hint('🥚', s.eggsMsg(widget.tieRule, _hanging, _names(_round.opponents)), t.egg, t.eggDim),
+      if (_baited)
+        _hint('⚠', s.baitMsg(_names(_round.baitTakers), _baitValue), t.danger, t.dangerDim),
+      if (_doubledWin)
+        _hint(s.doublingMark(_doubling), s.takesAllMsg(widget.teamNames[_taker], scoreRound(_round)[_taker]),
+            t.acc, t.accDim),
+      if (_gahwa)
+        _hint(s.doublingMark(_doubling), s.gahwaWins(widget.teamNames[_round.countedWinner]), t.acc, t.accDim),
+      // Card points are entered, so a deal scored in game points, or
+      // with its bid added, shows what it adds to the score.
+      if ((_c != null || _bid != null) && _complete && !_yaytsia && !_baited && !_doubledWin && !_gahwa)
+        _hint('=', s.recordedMsg(scoreRound(_round)), t.acc, t.accDim),
+      // Beside the keypad the points left over from earlier deals are
+      // named here rather than over the history.
+      if (side && widget.heldPoints != null)
+        KeyedSubtree(key: const ValueKey('held'),
+            child: _hint('', s.heldMsg(widget.heldPoints!), t.egg, t.eggDim)),
     ];
 
     final upper = <Widget>[
@@ -319,28 +315,22 @@ class _EntryPanelState extends State<EntryPanel> {
             SizedBox(height: _g),
             _valueSection(),
           ],
-          if (_keptBy != null && _debercBy == null) ...[
+          if (_keptBy != null) ...[
             const SizedBox(height: 6),
             _sideRow(s.heldBy(_keptNames), _keptBy!, '✓', (i) => setState(() => _keeper = i)),
           ],
-          if (_debercBy != null) ...[
-            const SizedBox(height: 6),
-            KeyedSubtree(key: _debercRow,
-                child: _sideRow(s.debercBy, _debercBy!, '✦', (i) => setState(() => _debercBy = i))),
-          ] else if (!side) ...[
+          if (!side) ...[
             const SizedBox(height: 8),
             scoreRow,
           ],
           if (!side) for (final message in messages) ...[const SizedBox(height: 6), message],
     ];
-    // The keypad stays in place while a deberc is recorded, so the Deberc key
-    // beside 0 can switch it off again.
     final numpad = _fillNumpad ? Expanded(child: _buildNumpad()) : _buildNumpad();
     // With three players it is the points that tell which opponent takes the
     // deal, so bait cannot be recorded without them.
     final extras = <Widget>[
       if (widget.onDelete != null) _deleteBtn(),
-      if (_debercBy == null && _sides == 2) _baitBtn(),
+      if (_sides == 2) _baitBtn(),
     ];
     final actions = Row(children: [
       _ghostBtn(s.cancel, widget.onCancel),
@@ -368,10 +358,8 @@ class _EntryPanelState extends State<EntryPanel> {
                 SizedBox(
                   width: (box.maxWidth * 0.52).clamp(200.0, 300.0),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    if (_debercBy == null) ...[
-                      SizedBox(height: _scoreRowHeight, child: scoreRow),
-                      SizedBox(height: _g),
-                    ],
+                    SizedBox(height: _scoreRowHeight, child: scoreRow),
+                    SizedBox(height: _g),
                     Expanded(child: _keypadAndActions(extras)),
                   ]),
                 ),
@@ -815,39 +803,19 @@ class _EntryPanelState extends State<EntryPanel> {
         : Row(children: [caption, const SizedBox(width: 8), Expanded(child: chips)]);
   }
 
-  Widget _debercKey() {
-    final on = _debercBy != null;
-    return GestureDetector(
-      key: const ValueKey('deberc'),
-      onTap: () {
-        setState(() => _debercBy = on ? null : _taker);
-        // Beside the keypad the form may be taller than the window.
-        if (!on && widget.sideBySide) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            final row = _debercRow.currentContext;
-            if (row != null) Scrollable.ensureVisible(row, alignment: 1, duration: const Duration(milliseconds: 200));
-          });
-        }
-      },
-      // Once pressed the key looks like the win it stands for.
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        decoration: BoxDecoration(
-          gradient: on ? t.ctaGradient : null,
-          color: on ? null : t.nk,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: on ? [BoxShadow(color: t.acc.withValues(alpha: 0.45), blurRadius: 10)] : null,
+  Widget _debercKey() => GestureDetector(
+        key: const ValueKey('deberc'),
+        onTap: _declareDeberc,
+        child: Container(
+          decoration: BoxDecoration(color: t.nk, borderRadius: BorderRadius.circular(12)),
+          alignment: Alignment.center,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text('✦ ${s.deberc}', maxLines: 1,
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: t.tx2)),
+          ),
         ),
-        alignment: Alignment.center,
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text('${on ? '🏆 ' : '✦ '}${s.deberc}', maxLines: 1,
-              style: TextStyle(fontSize: 15, fontWeight: on ? FontWeight.w800 : FontWeight.w700,
-                  color: on ? const Color(0xFF111111) : t.tx2)),
-        ),
-      ),
-    );
-  }
+      );
 
   Widget _sideChip(int i, bool on, String mark, VoidCallback onTap) {
     final name = Text('${on ? '$mark ' : ''}${widget.teamNames[i]}', maxLines: 1, overflow: TextOverflow.ellipsis,
@@ -913,24 +881,19 @@ class _EntryPanelState extends State<EntryPanel> {
 
   Widget _buildNumpad() {
     const keys = ['1','2','3','4','5','6','7','8','9','','0','⌫'];
-    // Points are not typed while a deberc is recorded.
-    final typing = _debercBy == null;
     Widget key(String k) {
       if (k.isEmpty) return widget.rules.hasDebercWin ? _debercKey() : const SizedBox();
       final isDel = k == '⌫';
       return GestureDetector(
-        onTap: typing ? () => _tap(k) : null,
-        child: Opacity(
-          opacity: typing ? 1 : 0.35,
-          child: Container(
-            decoration: BoxDecoration(
-              color: isDel ? t.nkDel : t.nk,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            alignment: Alignment.center,
-            child: Text(k, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w600,
-                color: isDel ? t.danger : t.tx)),
+        onTap: () => _tap(k),
+        child: Container(
+          decoration: BoxDecoration(
+            color: isDel ? t.nkDel : t.nk,
+            borderRadius: BorderRadius.circular(12),
           ),
+          alignment: Alignment.center,
+          child: Text(k, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w600,
+              color: isDel ? t.danger : t.tx)),
         ),
       );
     }
@@ -1029,7 +992,7 @@ class _EntryPanelState extends State<EntryPanel> {
   );
 
   Widget _saveBtn() {
-    final enabled = _complete || _debercBy != null;
+    final enabled = _complete;
     return GestureDetector(
       onTap: enabled ? _save : null,
       child: Container(

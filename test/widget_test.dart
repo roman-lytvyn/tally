@@ -16,6 +16,7 @@ import 'package:deberc/screens/settings_screen.dart';
 import 'package:deberc/screens/win_screen.dart';
 import 'package:deberc/theme.dart';
 import 'package:deberc/widgets/entry_panel.dart';
+import 'package:deberc/widgets/fireworks.dart';
 import 'package:deberc/widgets/traditional_score.dart';
 
 void main() {
@@ -79,6 +80,30 @@ void main() {
     await tapText(tester, uk.newGame);
     await tapText(tester, uk.newRound);
   }
+
+  testWidgets('asks who made the deberc and leaves the entry alone when dismissed', (tester) async {
+    await openRound(tester);
+    await press(tester, '4');
+    await tester.pump();
+
+    for (final dismiss in [() => tester.tap(find.byKey(const ValueKey('deberc.cancel'))),
+        () => tester.tapAt(const Offset(5, 5))]) {
+      await tapKey(tester, 'deberc');
+      await tester.pumpAndSettle();
+      // Nobody is picked in advance, so there is nothing to confirm yet.
+      await tester.tap(find.byKey(const ValueKey('deberc.confirm')));
+      await tester.pumpAndSettle();
+      expect(find.text(uk.debercWho), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('deberc.side.0')));
+      await tester.pump();
+      await dismiss();
+      await tester.pumpAndSettle();
+      expect(find.text(uk.debercWho), findsNothing);
+      expect(shownFor(0, '4'), findsOneWidget);
+      expect(find.text(uk.winLabel), findsNothing);
+    }
+  });
 
   testWidgets('keeps the highlighted score as far from the colon as from the row edges', (tester) async {
     await openRound(tester);
@@ -374,11 +399,15 @@ void main() {
 
       expect(find.text(en.trumpTakenBy), findsOneWidget);
       await tapKey(tester, 'deberc');
+      await tester.pumpAndSettle();
+      expect(find.text(en.debercWho), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('deberc.side.1')));
       await tester.pump();
-      expect(find.text(en.debercWins('Them')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('deberc.confirm')));
+      await tester.pumpAndSettle();
 
-      await tapText(tester, en.save);
       expect(find.text(en.winLabel), findsOneWidget);
+      expect(find.byType(Fireworks), findsOneWidget);
     });
 
     testWidgets('the settings list stays clear of the system navigation bar', (tester) async {
@@ -915,41 +944,38 @@ void main() {
     expect(find.text('#2'), findsNothing);
   });
 
-  testWidgets('ends the game when a deberc is recorded', (tester) async {
+  testWidgets('ends the game once the deberc winner is confirmed', (tester) async {
     await openRound(tester);
 
-    await tester.ensureVisible(find.byKey(const ValueKey('deberc')));
     await tapKey(tester, 'deberc');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('deberc.side.1')));
     await tester.pump();
-    // The side that took the trump is offered first.
-    expect(find.text(uk.debercWins('Вони')), findsOneWidget);
-    // The pressed key is dressed as a win.
-    expect(find.text('🏆 ${uk.deberc}'), findsOneWidget);
-
-    await tapText(tester, uk.save);
+    await tester.tap(find.byKey(const ValueKey('deberc.confirm')));
+    await tester.pumpAndSettle();
 
     expect(find.text(uk.newRound), findsNothing);
+    expect(find.text(uk.winLabel), findsOneWidget);
+    final win = tester.widget<WinScreen>(find.byType(WinScreen));
+    expect(win.winner, 1);
+    expect(win.fireworks, isTrue);
   });
 
-  testWidgets('keeps the Deberc key in the keypad beside 0, where it can be switched off', (tester) async {
+  testWidgets('shows no fireworks with animations switched off', (tester) async {
+    await tester.pumpWidget(const MediaQuery(
+      data: MediaQueryData(disableAnimations: true),
+      child: Directionality(textDirection: TextDirection.ltr, child: Fireworks()),
+    ));
+    expect(find.descendant(of: find.byType(Fireworks), matching: find.byType(CustomPaint)), findsNothing);
+  });
+
+  testWidgets('keeps the Deberc key in the keypad beside 0', (tester) async {
     await openRound(tester);
 
     final deberc = tester.getRect(find.byKey(const ValueKey('deberc')));
     final zero = tester.getRect(find.text('0').last);
     expect(deberc.center.dy, closeTo(zero.center.dy, 1));
     expect(deberc.right, lessThan(zero.left));
-
-    await tapKey(tester, 'deberc');
-    await tester.pump();
-    // Digits do nothing while a deberc is recorded.
-    await press(tester, '5');
-    await tester.pump();
-    await tapKey(tester, 'deberc');
-    await tester.pump();
-
-    expect(find.text(uk.debercWins('Вони')), findsNothing);
-    expect(find.text('5'), findsOneWidget);
-    expect(find.text('—'), findsNWidgets(2));
   });
 
   group('deal value wheel', () {
