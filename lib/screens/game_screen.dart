@@ -303,38 +303,25 @@ class _GameScreenState extends State<GameScreen> {
       ? _buildNumericScores()
       : _shortWindow ? _buildCompactTraditionalScores() : _buildTraditionalScores();
 
-  /// The score sheet on a short window: each side on one band, its name and
-  /// what is left to the left of its marks.
+  /// The score sheet on a short window: for each side its name with what is
+  /// left at the far edge, and its marks under them.
   Widget _buildCompactTraditionalScores() => Padding(
-    padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+    padding: const EdgeInsets.fromLTRB(12, 2, 12, 0),
     child: Column(children: List.generate(sides, (i) => Padding(
       key: ValueKey('sheet.$i'),
-      padding: const EdgeInsets.only(bottom: 4),
-      child: Column(children: [
+      padding: const EdgeInsets.only(bottom: 2),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          SizedBox(
-            width: 112,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Flexible(child: Text(teamNames[i], maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: t.teamColor(i)))),
-                if (dealer == i) ...[const SizedBox(width: 4), _dealsBadge(i)],
-              ]),
-              const SizedBox(height: 2),
-              FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisSize: MainAxisSize.min, children: [
-                _toGo(i),
-                if (_baitsShown(i)) ...[const SizedBox(width: 4), _baitCount(i)],
-              ])),
-            ]),
-          ),
-          const SizedBox(width: 6),
-          Expanded(child: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TraditionalScore(changes: [for (final c in widget.tally.changes) c[i]],
-                u: 20, color: t.teamColor(i)),
-          )),
+          Expanded(child: Row(children: [
+            Flexible(child: Text(teamNames[i], maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: t.teamColor(i)))),
+            if (dealer == i) ...[const SizedBox(width: 6), _dealsBadge(i)],
+          ])),
+          if (_baitsShown(i)) ...[_baitCount(i), const SizedBox(width: 4)],
+          _toGo(i),
         ]),
-        const SizedBox(height: 2),
+        TraditionalScore(changes: [for (final c in widget.tally.changes) c[i]],
+            u: 22, noteSize: 11, color: t.teamColor(i)),
         _progressBar(i),
       ]),
     ))),
@@ -588,7 +575,7 @@ class _GameScreenState extends State<GameScreen> {
     final value = r.isRedeal ? '—' : '${lost ? held : earned[i]}';
     final taker = r.taker == i && !r.isRedeal;
     // Bait and eggs belong to the side that took the trump, so their marks sit
-    // in its column: bait in place of its zero, eggs under the points.
+    // in its column: bait in place of its zero, eggs beside the points.
     final baited = taker && r.isBaited;
     final eggs = taker && r.isTie;
     final style = TextStyle(
@@ -614,19 +601,17 @@ class _GameScreenState extends State<GameScreen> {
             ],
           )
         : points;
-    // Badges go on a line of their own under the points, so the points keep
-    // the same size and position in every row. On a short window the rows stay
-    // low instead, and the badges stand beside the points.
-    final beside = _shortWindow;
+    // Badges stand beside the points, so every row is one line high. In a narrow
+    // column the two shrink together.
     final extras = <Widget>[
       if (eggs) _badge(strings.badgeEggs, t.egg, t.eggDim, key: ValueKey('eggs.$i'),
-          fontSize: beside ? 10 : 11, hPad: beside ? 5 : 8),
+          fontSize: 10, hPad: 5),
       if (baitPenalty > 0)
         _badge('−$baitPenalty', t.danger, t.dangerDim, key: ValueKey('baitPenalty.$index.$i'),
-            hPad: beside ? 5 : 8),
+            hPad: 5),
       if (noTricksPenalty > 0)
         _badge(strings.badgeNoTricks(noTricksPenalty), t.danger, t.dangerDim, key: ValueKey('noTricks.$index.$i'),
-            hPad: beside ? 5 : 8),
+            hPad: 5),
     ];
     final badges = Row(
       mainAxisSize: MainAxisSize.min,
@@ -635,19 +620,11 @@ class _GameScreenState extends State<GameScreen> {
     return Align(
       child: FittedBox(
         fit: BoxFit.scaleDown,
-        child: beside
-            ? Row(mainAxisSize: MainAxisSize.min, children: [
-                marked,
-                // The ♠ hangs outside the points, so the badge starts past it.
-                if (extras.isNotEmpty) ...[SizedBox(width: taker && !baited ? 11 : 4), badges],
-              ])
-            : Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  marked,
-                  if (extras.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: badges),
-                ],
-              ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          marked,
+          // The ♠ hangs outside the points, so the badge starts past it.
+          if (extras.isNotEmpty) ...[SizedBox(width: taker && !baited ? 11 : 4), badges],
+        ]),
       ),
     );
   }

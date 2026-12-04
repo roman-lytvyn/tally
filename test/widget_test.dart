@@ -1040,6 +1040,9 @@ void main() {
         greaterThan(tester.getRect(find.text('162').first).right));
     expect(find.byKey(const ValueKey('eggs.1')), findsOneWidget);
     expect(find.byKey(const ValueKey('eggs.0')), findsNothing);
+    // The eggs mark stands on the line of the points.
+    expect(tester.getCenter(find.byKey(const ValueKey('eggs.1'))).dy,
+        closeTo(tester.getCenter(find.text('81').last).dy, 4));
 
     // The line between the two sides runs down the middle of each row.
     expect(tester.getCenter(find.byKey(const ValueKey('divider.0.1'))).dx,
@@ -1536,7 +1539,16 @@ void main() {
       await tapText(tester, uk.save);
       final first = tester.getRect(find.byKey(const ValueKey('sheet.0')));
       final second = tester.getRect(find.byKey(const ValueKey('sheet.1')));
-      expect(second.bottom - first.top, lessThan(140));
+      expect(second.bottom - first.top, lessThan(165));
+      // What is left stands at the far edge of the name's line, the marks
+      // under the name.
+      final name = tester.getRect(find.descendant(of: find.byKey(const ValueKey('sheet.0')), matching: find.byType(Text)).first);
+      final left = tester.getRect(find.descendant(of: find.byKey(const ValueKey('sheet.0')), matching: find.textContaining('ще')));
+      final marks = tester.getRect(find.byType(TraditionalScore).first);
+      expect(left.right, greaterThan(first.right - 24));
+      expect(left.center.dy, closeTo(name.center.dy, 6));
+      expect(marks.top, greaterThanOrEqualTo(name.bottom));
+      expect(marks.left, closeTo(name.left, 0.5));
       expect(tester.takeException(), isNull);
     });
   });

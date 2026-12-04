@@ -163,19 +163,24 @@ class TraditionalScore extends StatelessWidget {
   final List<int> changes;
   final double u;
   final Color color;
+  /// The type size of the small points; a share of [u] when not given.
+  final double? noteSize;
 
-  const TraditionalScore({super.key, required this.changes, this.u = 30, required this.color});
+  const TraditionalScore({super.key, required this.changes, this.u = 30, required this.color, this.noteSize});
 
   int get value => changes.fold(0, (s, c) => s + c);
 
   @override
   Widget build(BuildContext context) {
+    // The room above and below the marks for the small points.
+    final noteType = noteSize ?? u * 0.34;
+    final margin = max(u * 0.4, noteType * 1.1);
     // Nothing, or a score penalties have taken below nothing, has no marks to
     // write and is written as a number.
     final total = value;
     if (total <= 0) {
       return SizedBox(
-        height: u * 1.8,
+        height: u + margin * 2,
         child: Align(
           alignment: AlignmentDirectional.centerStart,
           child: Text(total == 0 ? '0' : '−${-total}', style: TextStyle(fontSize: u * 0.5,
@@ -186,13 +191,12 @@ class TraditionalScore extends StatelessWidget {
 
     final sheet = ScoreSheet.write(changes);
     final faded = color.withValues(alpha: 0.65);
-    final margin = u * 0.4;
     final gap = u * 0.1;
     final noteGap = u * 0.12;
     final direction = Directionality.of(context);
 
     TextStyle noteStyle(SheetNote n) => TextStyle(
-      fontSize: u * 0.34, height: 1.0, fontWeight: FontWeight.w700,
+      fontSize: noteType, height: 1.0, fontWeight: FontWeight.w700,
       fontFeatures: const [FontFeature.tabularFigures()],
       color: n.crossed ? faded.withValues(alpha: 0.4) : faded,
     );
