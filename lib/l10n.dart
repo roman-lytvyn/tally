@@ -448,20 +448,13 @@ class AppStrings {
   String get deberc          => _bela
       ? _t('Белот', 'Belot', 'Belote', 'Белот', 'Belot', 'Belot', 'بيلوت')
       : _t('Деберць', 'Deberc', 'Deberc', 'Деберц', 'Deberc', 'Deberc', 'ديبيرتس');
-  String get debercBy        => _bela
-      ? _t('Белот у', 'Belot held by', 'Belote chez', 'Белот у', 'Belot kod', 'Belot bij', 'البيلوت عند')
-      : _t('Деберць у', 'Deberc held by', 'Deberc chez', 'Деберц у', 'Deberc kod', 'Deberc bij', 'الديبيرتس عند');
-  String debercWins(String side) => _bela
-      ? _t(
-          'Усі вісім карт однієї масті — $side виграють гру',
-          'All eight cards of one suit — $side win the game',
-          'Les huit cartes d\'une couleur — $side gagnent la partie',
-          'Осемте карти от една боя — $side печелят играта', 'Svih osam karata jedne boje — $side pobjeđuju', 'Alle acht kaarten van één kleur — $side winnen het spel', 'ثماني أوراق من لون واحد — $side يفوزون باللعبة')
-      : _t(
-      'Сім козирів підряд — $side виграють гру',
-      'Seven trumps in a row — $side win the game',
-      'Sept atouts de suite — $side gagnent la partie',
-      'Седем поредни коза — $side печелят играта', 'Sedam aduta zaredom — $side pobjeđuju u igri', 'Zeven troeven op een rij — $side winnen het spel', 'سبعة حكم متتالية — $side يفوزون باللعبة');
+  String get debercWho       => _bela
+      ? _t('Хто зібрав усі вісім карт однієї масті?', 'Who has all eight cards of one suit?',
+          'Qui a les huit cartes d\'une couleur ?', 'Кой има осемте карти от една боя?',
+          'Tko ima svih osam karata jedne boje?', 'Wie heeft alle acht kaarten van één kleur?', 'من لديه ثماني أوراق من لون واحد؟')
+      : _t('Хто зібрав сім козирів підряд?', 'Who has seven trumps in a row?', 'Qui a sept atouts de suite ?',
+          'Кой има седем поредни коза?', 'Tko ima sedam aduta zaredom?', 'Wie heeft zeven troeven op een rij?', 'من لديه سبعة حكم متتالية؟');
+  String get confirm         => _t('Підтвердити', 'Confirm', 'Confirmer', 'Потвърди', 'Potvrdi', 'Bevestigen', 'تأكيد');
   String get badgeDeberc     => deberc.toUpperCase();
   String get cancel          => _t('Скасувати', 'Cancel', 'Annuler', 'Отказ', 'Odustani', 'Annuleren', 'إلغاء');
   String get delete          => _t('Видалити', 'Delete', 'Supprimer', 'Изтрий', 'Izbriši', 'Verwijderen', 'حذف');
