@@ -172,9 +172,12 @@ class TraditionalScore extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The room above and below the marks for the small points.
+    // Half of a small point lies over the marks, so the room above and below
+    // them only holds the other half. The marks start a little inside their box.
     final noteType = noteSize ?? u * 0.34;
-    final margin = max(u * 0.4, noteType * 1.1);
+    final noteHeight = MediaQuery.maybeTextScalerOf(context)?.scale(noteType) ?? noteType;
+    final inset = u * 0.07;
+    final margin = max(0.0, noteHeight / 2 - inset);
     // Nothing, or a score penalties have taken below nothing, has no marks to
     // write and is written as a number.
     final total = value;
@@ -200,9 +203,11 @@ class TraditionalScore extends StatelessWidget {
       fontFeatures: const [FontFeature.tabularFigures()],
       color: n.crossed ? faded.withValues(alpha: 0.4) : faded,
     );
+    final scaler = MediaQuery.maybeTextScalerOf(context) ?? TextScaler.noScaling;
     Size measure(String text) => (TextPainter(
       text: TextSpan(text: text, style: noteStyle(const SheetNote(0, at: 0))),
       textDirection: direction,
+      textScaler: scaler,
       maxLines: 1,
     )..layout()).size;
     // Every small point is crossed out by the same stroke, whatever its sign.
@@ -234,14 +239,10 @@ class TraditionalScore extends StatelessWidget {
       final w = measure(n.label).width;
       children.add(PositionedDirectional(
         start: start,
-        top: owed ? margin + u : 0,
-        height: margin,
-        child: Align(
-          alignment: owed ? AlignmentDirectional.topStart : AlignmentDirectional.bottomStart,
-          child: CustomPaint(
-            foregroundPainter: n.crossed ? _Slash(faded, u * 0.05, stroke) : null,
-            child: Text(n.label, maxLines: 1, softWrap: false, style: noteStyle(n)),
-          ),
+        top: owed ? margin + u - inset - noteHeight / 2 : margin + inset - noteHeight / 2,
+        child: CustomPaint(
+          foregroundPainter: n.crossed ? _Slash(faded, u * 0.05, stroke) : null,
+          child: Text(n.label, maxLines: 1, softWrap: false, style: noteStyle(n)),
         ),
       ));
       cursor[owed] = start + w + noteGap;

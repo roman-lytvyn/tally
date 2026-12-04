@@ -137,5 +137,11 @@ void main() {
     expect(find.text('2'), findsOneWidget);
     expect(find.text('4'), findsOneWidget);
     expect(find.byType(CustomPaint), findsAtLeastNWidgets(3));
+    // Half of a small point lies over the marks.
+    final sheet = tester.getRect(find.byType(TraditionalScore));
+    final note = tester.getRect(find.text('2'));
+    expect(note.top, greaterThanOrEqualTo(sheet.top - 0.01));
+    expect(sheet.height, closeTo(30 + 2 * (30 * 0.34 / 2 - 30 * 0.07), 0.5));
+    expect(note.center.dy, closeTo(sheet.center.dy - 30 / 2 + 30 * 0.07, 0.5));
   });
 }
