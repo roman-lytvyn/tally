@@ -33,8 +33,8 @@ stages:
     - flutter build macos --release --build-name="$VERSION" --build-number="$CI_PIPELINE_IID" --dart-define=GAME="$APP_GAME" --dart-define=APP_VERSION="$VERSION"
     - ditto -c -k --sequesterRsrc --keepParent build/macos/Build/Products/Release/*.app "$APP_FILE_NAME-$VERSION-macos.zip"
 
-# Checks that the iPhone app builds. Without an Apple Developer membership the
-# build cannot be signed, so it is not installable and nothing is kept.
+# Checks that the iPhone app builds. Signing needs the App Store Connect key,
+# which only release pipelines get, so this build is unsigned and not kept.
 build-ios:
   extends: .apple-build
   rules:
@@ -89,3 +89,29 @@ publish-macos:
   artifacts:
     paths:
       - "*-macos.zip"
+
+# The released tag of Deberc is built for the iPhone, signed for the App Store
+# and uploaded to App Store Connect, where it appears in TestFlight. The build
+# number is the release pipeline's number, the last part of VERSION.
+publish-ios:
+  extends: .apple-build
+  rules:
+    - if: $APPLE_MODE == "release"
+  variables:
+    APP: deberc
+    GIT_DEPTH: 0
+  before_script:
+    - |
+      if [ -z "$VERSION" ]; then
+        echo "Nothing to publish"
+        exit 0
+      fi
+      if [ -z "${APP_STORE_CONNECT_KEY:-}" ]; then
+        echo "No App Store Connect key, so nothing is uploaded"
+        exit 0
+      fi
+    - git checkout "$VERSION"
+    - flutter pub get
+  script:
+    - !reference [.use-app, script]
+    - APP_GAME="$APP_GAME" BUILD_NUMBER="${VERSION##*.}" devops/apple/testflight.sh

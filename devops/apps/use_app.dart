@@ -45,6 +45,14 @@ const places = <(String, String, String)>[
   ('windows/runner/Runner.rc', r'(VALUE "OriginalFilename", ")([^"]*)(\.exe")', 'APP_FILE_NAME'),
   ('ios/Runner/Info.plist', r'(<key>CFBundleDisplayName</key>\s*<string>)([^<]*)(<)', 'APP_NAME'),
   ('ios/Runner/Info.plist', r'(<key>CFBundleName</key>\s*<string>)([^<]*)(<)', 'APP_FILE_NAME'),
+  // The home-screen name in each language the app speaks.
+  ('ios/Runner/en.lproj/InfoPlist.strings', r'(CFBundleDisplayName = ")([^"]*)(")', 'APP_NAME'),
+  ('ios/Runner/uk.lproj/InfoPlist.strings', r'(CFBundleDisplayName = ")([^"]*)(")', 'APP_NAME_UK'),
+  ('ios/Runner/fr.lproj/InfoPlist.strings', r'(CFBundleDisplayName = ")([^"]*)(")', 'APP_NAME_FR'),
+  ('ios/Runner/bg.lproj/InfoPlist.strings', r'(CFBundleDisplayName = ")([^"]*)(")', 'APP_NAME_BG'),
+  ('ios/Runner/hr.lproj/InfoPlist.strings', r'(CFBundleDisplayName = ")([^"]*)(")', 'APP_NAME_HR'),
+  ('ios/Runner/nl.lproj/InfoPlist.strings', r'(CFBundleDisplayName = ")([^"]*)(")', 'APP_NAME_NL'),
+  ('ios/Runner/ar.lproj/InfoPlist.strings', r'(CFBundleDisplayName = ")([^"]*)(")', 'APP_NAME_AR'),
   // The tests' bundle id is the app's with .RunnerTests after it.
   ('ios/Runner.xcodeproj/project.pbxproj', r'(PRODUCT_BUNDLE_IDENTIFIER = )([\w.]+?)((?:\.RunnerTests)?;)', 'APP_PACKAGE_ID'),
   ('macos/Runner/Configs/AppInfo.xcconfig', r'(\nPRODUCT_NAME = )([^\r\n]*)()', 'APP_NAME'),
