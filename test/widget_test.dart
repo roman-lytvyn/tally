@@ -1460,6 +1460,28 @@ void main() {
     }
   });
 
+  testWidgets('a phone on its side names the held points at the foot of the form', (tester) async {
+    SharedPreferences.setMockInitialValues({'deberc_lang': 'uk'});
+    tester.view.physicalSize = const Size(914, 411);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const DebertsApp());
+    await tester.pumpAndSettle();
+    await tapText(tester, uk.newGame);
+
+    // The two sides split the deal, so its points are left hanging.
+    await press(tester, '8');
+    await press(tester, '1');
+    await tapText(tester, uk.save);
+
+    final held = find.byKey(const ValueKey('held'));
+    expect(find.descendant(of: find.byType(EntryPanel), matching: held), findsOneWidget);
+    expect(find.text(uk.heldMsg(81)), findsOneWidget);
+    final panel = tester.getRect(find.byType(EntryPanel));
+    expect(tester.getRect(held).bottom, closeTo(panel.bottom, 12));
+    expect(tester.getRect(held).right, lessThan(panel.center.dx));
+  });
+
   group('the screen orientation', () {
     /// The orientations the app last asked the system for.
     Future<List<dynamic>?> requested(WidgetTester tester, Size size, double ratio, {Size? display}) async {

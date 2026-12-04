@@ -134,7 +134,8 @@ class _GameScreenState extends State<GameScreen> {
         _enlarged(grow, Column(children: [
           _buildScoreSection(),
           if (!isTraditional) _buildProgressBars(),
-          if (widget.tally.held > 0) _buildHeld(),
+          // On a short window the entry panel names them instead.
+          if (widget.tally.held > 0 && !_shortWindow) _buildHeld(),
         ])),
         Expanded(child: _buildRoundsList()),
         if (newRoundButton) _buildNewRound(),
@@ -194,6 +195,7 @@ class _GameScreenState extends State<GameScreen> {
                 key: ValueKey(_session),
                 docked: true,
                 sideBySide: short,
+                heldPoints: short && widget.tally.held > 0 ? widget.tally.held : null,
                 theme: t, strings: strings, rules: widget.rules, teamNames: teamNames, dealer: dealer,
                 firstToBid: (dealer + 1) % sides, dealerMustPlay: widget.dealerMustPlay, tieRule: widget.tieRule,
                 valueWheel: widget.valueInput == 'wheel',
@@ -433,10 +435,10 @@ class _GameScreenState extends State<GameScreen> {
   Widget _buildHeld() => Padding(
     padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
     child: Container(
-      padding: EdgeInsets.symmetric(horizontal: 11, vertical: _shortWindow ? 4 : 6),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
       decoration: BoxDecoration(color: t.eggDim, borderRadius: BorderRadius.circular(10)),
       child: Text(strings.heldMsg(widget.tally.held), textAlign: TextAlign.center,
-          style: TextStyle(fontSize: _shortWindow ? 12 : 14, fontWeight: FontWeight.w700, color: t.egg)),
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: t.egg)),
     ),
   );
 

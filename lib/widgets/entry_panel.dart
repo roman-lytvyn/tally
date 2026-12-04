@@ -30,12 +30,15 @@ class EntryPanel extends StatefulWidget {
   final bool docked;
   /// Lays the keypad and buttons beside the form instead of below it.
   final bool sideBySide;
+  /// Points waiting for the winner of the next deal, to be named at the foot
+  /// of the form when it sits beside the keypad.
+  final int? heldPoints;
 
   const EntryPanel({
     super.key, required this.theme, required this.strings, required this.rules,
     required this.teamNames, required this.dealer, required this.firstToBid,
     required this.dealerMustPlay, required this.tieRule,
-    this.valueWheel = false, this.initial, this.number, this.docked = false, this.sideBySide = false,
+    this.valueWheel = false, this.initial, this.number, this.docked = false, this.sideBySide = false, this.heldPoints,
     required this.onCancel, required this.onSave, this.onDelete,
   });
 
@@ -120,8 +123,8 @@ class _EntryPanelState extends State<EntryPanel> {
   /// took fewer cards, count theirs. The taker is the side worked out.
   int _firstCounted(int taker) => (taker + 1) % _sides;
 
-  /// The note under the deberc holder, brought into view when it appears.
-  final _debercNote = GlobalKey();
+  /// The choice of the deberc holder, brought into view when it appears.
+  final _debercRow = GlobalKey();
 
   /// Whether the next digit replaces the number the active side shows rather
   /// than adding to it.
@@ -252,6 +255,32 @@ class _EntryPanelState extends State<EntryPanel> {
       ),
     );
 
+    // What the entry as it stands would mean.
+    final messages = <Widget>[
+      if (_debercBy != null)
+        _hint('✦', s.debercWins(widget.teamNames[_debercBy!]), t.acc, t.accDim)
+      else ...[
+        if (_yaytsia)
+          _hint('🥚', s.eggsMsg(widget.tieRule, _hanging, _names(_round.opponents)), t.egg, t.eggDim),
+        if (_baited)
+          _hint('⚠', s.baitMsg(_names(_round.baitTakers), _baitValue), t.danger, t.dangerDim),
+        if (_doubledWin)
+          _hint(s.doublingMark(_doubling), s.takesAllMsg(widget.teamNames[_taker], scoreRound(_round)[_taker]),
+              t.acc, t.accDim),
+        if (_gahwa)
+          _hint(s.doublingMark(_doubling), s.gahwaWins(widget.teamNames[_round.countedWinner]), t.acc, t.accDim),
+        // Card points are entered, so a deal scored in game points, or
+        // with its bid added, shows what it adds to the score.
+        if ((_c != null || _bid != null) && _complete && !_yaytsia && !_baited && !_doubledWin && !_gahwa)
+          _hint('=', s.recordedMsg(scoreRound(_round)), t.acc, t.accDim),
+        // Beside the keypad the points left over from earlier deals are
+        // named here rather than over the history.
+        if (side && widget.heldPoints != null)
+          KeyedSubtree(key: const ValueKey('held'),
+              child: _hint('', s.heldMsg(widget.heldPoints!), t.egg, t.eggDim)),
+      ],
+    ];
+
     final upper = <Widget>[
           // An earlier round names itself and who dealt in it; for a new one the
           // badge above the score already shows who deals.
@@ -296,36 +325,13 @@ class _EntryPanelState extends State<EntryPanel> {
           ],
           if (_debercBy != null) ...[
             const SizedBox(height: 6),
-            _sideRow(s.debercBy, _debercBy!, '✦', (i) => setState(() => _debercBy = i)),
-            SizedBox(height: widget.sideBySide ? 4 : 6),
-            KeyedSubtree(key: _debercNote,
-                child: _hint('✦', s.debercWins(widget.teamNames[_debercBy!]), t.acc, t.accDim)),
-          ] else ...[
-          if (!side) ...[const SizedBox(height: 8), scoreRow],
-          if (_yaytsia) ...[
-            SizedBox(height: widget.sideBySide ? 4 : 6),
-            _hint('🥚', s.eggsMsg(widget.tieRule, _hanging, _names(_round.opponents)), t.egg, t.eggDim),
+            KeyedSubtree(key: _debercRow,
+                child: _sideRow(s.debercBy, _debercBy!, '✦', (i) => setState(() => _debercBy = i))),
+          ] else if (!side) ...[
+            const SizedBox(height: 8),
+            scoreRow,
           ],
-          if (_baited) ...[
-            SizedBox(height: widget.sideBySide ? 4 : 6),
-            _hint('⚠', s.baitMsg(_names(_round.baitTakers), _baitValue), t.danger, t.dangerDim),
-          ],
-          if (_doubledWin) ...[
-            SizedBox(height: widget.sideBySide ? 4 : 6),
-            _hint(s.doublingMark(_doubling), s.takesAllMsg(widget.teamNames[_taker], scoreRound(_round)[_taker]),
-                t.acc, t.accDim),
-          ],
-          if (_gahwa) ...[
-            SizedBox(height: widget.sideBySide ? 4 : 6),
-            _hint(s.doublingMark(_doubling), s.gahwaWins(widget.teamNames[_round.countedWinner]), t.acc, t.accDim),
-          ],
-          // Card points are entered, so a deal scored in game points, or
-          // with its bid added, shows what it adds to the score.
-          if ((_c != null || _bid != null) && _complete && !_yaytsia && !_baited && !_doubledWin && !_gahwa) ...[
-            SizedBox(height: widget.sideBySide ? 4 : 6),
-            _hint('=', s.recordedMsg(scoreRound(_round)), t.acc, t.accDim),
-          ],
-          ],
+          if (!side) for (final message in messages) ...[const SizedBox(height: 6), message],
     ];
     // The keypad stays in place while a deberc is recorded, so the Deberc key
     // beside 0 can switch it off again.
@@ -363,10 +369,7 @@ class _EntryPanelState extends State<EntryPanel> {
           ? LayoutBuilder(builder: (context, box) => Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // The form scrolls only if it does not fit the height.
-                Expanded(child: _smallerType(context, SingleChildScrollView(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: upper),
-                ))),
+                Expanded(child: _smallerType(context, _formPane(upper, messages))),
                 const SizedBox(width: 10),
                 SizedBox(
                   width: (box.maxWidth * 0.52).clamp(200.0, 300.0),
@@ -390,6 +393,25 @@ class _EntryPanelState extends State<EntryPanel> {
     );
   }
 
+  /// The form beside the keypad with the messages at its foot. The form
+  /// scrolls only if it does not fit the height left to it.
+  Widget _formPane(List<Widget> form, List<Widget> messages) => LayoutBuilder(builder: (context, pane) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Expanded(child: SingleChildScrollView(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: form),
+      )),
+      if (messages.isNotEmpty)
+        ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: pane.maxHeight * 0.55),
+          child: SingleChildScrollView(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [for (final message in messages) ...[const SizedBox(height: 4), message]]),
+          ),
+        ),
+    ],
+  ));
+
   /// [child] with type a step smaller than the system asks for, for a short
   /// window.
   Widget _smallerType(BuildContext context, Widget child) {
@@ -407,8 +429,10 @@ class _EntryPanelState extends State<EntryPanel> {
           borderRadius: BorderRadius.circular(10)),
       padding: EdgeInsets.symmetric(horizontal: tight ? 10 : 12, vertical: tight ? 5 : 9),
       child: Row(children: [
-        Text(icon, style: TextStyle(fontSize: tight ? 13 : 15, color: color)),
-        SizedBox(width: tight ? 6 : 8),
+        if (icon.isNotEmpty) ...[
+          Text(icon, style: TextStyle(fontSize: tight ? 13 : 15, color: color)),
+          SizedBox(width: tight ? 6 : 8),
+        ],
         Expanded(child: Text(text, style: TextStyle(fontSize: tight ? 12 : 14, fontWeight: FontWeight.w700, color: color))),
       ]),
     );
@@ -754,8 +778,8 @@ class _EntryPanelState extends State<EntryPanel> {
         // Beside the keypad the form may be taller than the window.
         if (!on && widget.sideBySide) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            final note = _debercNote.currentContext;
-            if (note != null) Scrollable.ensureVisible(note, alignment: 1, duration: const Duration(milliseconds: 200));
+            final row = _debercRow.currentContext;
+            if (row != null) Scrollable.ensureVisible(row, alignment: 1, duration: const Duration(milliseconds: 200));
           });
         }
       },
