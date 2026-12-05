@@ -468,7 +468,6 @@ class _AppRootState extends State<AppRoot> {
           theme: theme, strings: strings,
           teamNames: _game.teamNames, scores: t.totals, players: _players,
           winner: t.winner ?? 0,
-          fireworks: _game.rounds.any((r) => r.deberc != null),
           onUndo: _undoLast,
           onNewGame: () => _goTo(AppScreen.setup),
         );

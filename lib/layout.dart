@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'dart:ui' show Size;
+import 'package:flutter/foundation.dart';
 
 /// The width from which a landscape screen is laid out in two panes.
 const kWideWidth = 720.0;
@@ -31,3 +32,10 @@ double bigScreenScale(Size size) {
 /// The phone-sized layout is designed for about this window.
 const _portraitDesignWidth = 560.0;
 const _portraitDesignHeight = 960.0;
+
+/// Whether the app runs as a native iOS app, whose screens have round corners.
+bool get isIosApp => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+
+/// Whether the app runs as a native phone or tablet app, where the entry panel
+/// of a phone on its side gets the roomier form.
+bool get isMobileApp => isIosApp || (!kIsWeb && defaultTargetPlatform == TargetPlatform.android);

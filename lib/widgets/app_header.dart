@@ -1,9 +1,13 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../theme.dart';
 import '../layout.dart';
 
 /// Below this window height a landscape screen gets a slimmer top bar.
 const _shortHeight = 560.0;
+
+/// How far from the side of the screen a button clears a round corner.
+const _cornerClearance = 40.0;
 
 /// The top bar every screen with a way back shares: the same height everywhere,
 /// its colour running under the status bar and to the side edges, with the
@@ -26,13 +30,19 @@ class AppHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final button = buttonSize(context);
+    // A phone on its side with cutouts has corners round enough to reach into
+    // the bar, so on iOS the buttons stay further from them.
+    final inset = MediaQuery.paddingOf(context);
+    final rounded = isIosApp && button < 44 && inset.horizontal > 0;
+    double edge(double safe) => rounded ? math.max(14, _cornerClearance - safe) : 14;
     return DecoratedBox(
       key: const ValueKey('header'),
       decoration: BoxDecoration(color: theme.bg2, border: Border(bottom: BorderSide(color: theme.bdr))),
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 14, vertical: button < 44 ? 4 : 8),
+          padding: EdgeInsets.fromLTRB(
+              edge(inset.left), button < 44 ? 4 : 8, edge(inset.right), button < 44 ? 4 : 8),
           child: SizedBox(
             height: button,
             child: Row(children: [

@@ -46,8 +46,10 @@ class GameScreen extends StatefulWidget {
 class _GameScreenState extends State<GameScreen> {
   bool _entryOpen = false;
   int? _editing;
-  // Bumped on every opening so the panel starts from a clean slate.
-  int _session = 0;
+  // Renewed on every opening so the panel starts from a clean slate. Being
+  // global, it carries what has been entered between the popup and the docked
+  // column when the window turns.
+  GlobalKey _entryKey = GlobalKey();
 
   AppTheme get t => widget.theme;
   AppStrings get strings => widget.strings;
@@ -58,9 +60,9 @@ class _GameScreenState extends State<GameScreen> {
   bool get isTraditional => widget.scoreStyle == 'traditional';
   int get sides => teamNames.length;
 
-  void _openEntry([int? index]) => setState(() { _entryOpen = true; _editing = index; _session++; });
+  void _openEntry([int? index]) => setState(() { _entryOpen = true; _editing = index; _entryKey = GlobalKey(); });
 
-  void _closeEntry() => setState(() { _entryOpen = false; _editing = null; _session++; });
+  void _closeEntry() => setState(() { _entryOpen = false; _editing = null; _entryKey = GlobalKey(); });
 
   void _saveEntry(Round r) {
     final index = _editing;
@@ -137,7 +139,7 @@ class _GameScreenState extends State<GameScreen> {
           // On a short window the entry panel names them instead.
           if (widget.tally.held > 0 && !_shortWindow) _buildHeld(),
         ])),
-        Expanded(child: _buildRoundsList()),
+        Expanded(child: _buildRoundsList(newRoundButton: newRoundButton)),
         if (newRoundButton) _buildNewRound(),
       ],
     );
@@ -170,11 +172,19 @@ class _GameScreenState extends State<GameScreen> {
     final short = MediaQuery.sizeOf(context).height < _shortHeight;
     final screenWidth = math.min(MediaQuery.sizeOf(context).width, maxWideAppWidth);
     final usable = screenWidth - MediaQuery.paddingOf(context).horizontal;
-    final width = short
+    var width = short
         ? (usable * 0.58).clamp(_entryTwoPaneWidth, 680.0)
         : (screenWidth * 0.44).clamp(_entryMinWidth, 560.0);
+    // The roomier form takes a larger share, as long as the score beside it
+    // keeps its room.
+    if (short && isMobileApp) {
+      width = math.max(width, math.min(usable * 0.7, math.min(usable - _scoreMinWidth, 680.0)));
+    }
     return SizedBox(
       width: width,
+      // A deal begun here stays open as the popup once the window turns.
+      child: Listener(
+      onPointerDown: (_) => _entryOpen = true,
       child: ColoredBox(
         color: t.bg,
         child: SizedBox.expand(
@@ -192,7 +202,7 @@ class _GameScreenState extends State<GameScreen> {
                   : math.max(area.maxHeight * math.max(area.maxWidth, _entryMinWidth) / area.maxWidth,
                       _entryMinHeight),
               child: EntryPanel(
-                key: ValueKey(_session),
+                key: _entryKey,
                 docked: true,
                 sideBySide: short,
                 heldPoints: short && widget.tally.held > 0 ? widget.tally.held : null,
@@ -208,7 +218,7 @@ class _GameScreenState extends State<GameScreen> {
             ),
           )),
         ),
-      ),
+      )),
     );
   }
 
@@ -237,6 +247,9 @@ class _GameScreenState extends State<GameScreen> {
   /// The narrowest the two-pane entry panel is laid out: the form and the keypad.
   static const double _entryTwoPaneWidth = 440;
 
+  /// The room the score and the history keep beside a widened entry panel.
+  static const double _scoreMinWidth = 250;
+
   /// Below this window height the docked entry panel is laid out in two panes.
   static const double _shortHeight = 560;
 
@@ -253,7 +266,7 @@ class _GameScreenState extends State<GameScreen> {
       child: SizedBox(
         width: math.max(area.maxWidth, _entryMinWidth),
         child: EntryPanel(
-          key: ValueKey(_session),
+          key: _entryKey,
           theme: t, strings: strings, rules: widget.rules, teamNames: teamNames, dealer: dealer,
           firstToBid: (dealer + 1) % sides, dealerMustPlay: widget.dealerMustPlay, tieRule: widget.tieRule,
           valueWheel: widget.valueInput == 'wheel',
@@ -436,8 +449,17 @@ class _GameScreenState extends State<GameScreen> {
         ],
       ]),
       const SizedBox(height: 4),
-      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        for (var i = 0; i < sides; i++) _toGo(i),
+      // Each label has an equal share of the line and shrinks within it.
+      Row(children: [
+        for (var i = 0; i < sides; i++) ...[
+          if (i > 0) const SizedBox(width: 4),
+          Expanded(child: Align(
+            alignment: i == 0
+                ? AlignmentDirectional.centerStart
+                : i == sides - 1 ? AlignmentDirectional.centerEnd : AlignmentDirectional.center,
+            child: FittedBox(fit: BoxFit.scaleDown, child: _toGo(i)),
+          )),
+        ],
       ]),
     ]),
   );
@@ -476,17 +498,23 @@ class _GameScreenState extends State<GameScreen> {
     ),
   );
 
-  Widget _buildRoundsList() {
+  Widget _buildRoundsList({required bool newRoundButton}) {
     if (rounds.isEmpty) {
       // Shrinks rather than overflows while the entry panel takes up the space.
       return Center(
-        child: FittedBox(fit: BoxFit.scaleDown, child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Text('🃏', style: TextStyle(fontSize: 88)),
-          const SizedBox(height: 14),
-          Text(strings.noRoundsYet, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: t.tx3)),
-          const SizedBox(height: 4),
-          Text(strings.tapNewRound, style: TextStyle(fontSize: 15, color: t.tx3)),
-        ])),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: FittedBox(fit: BoxFit.scaleDown, child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text('🃏', style: TextStyle(fontSize: 88)),
+            const SizedBox(height: 14),
+            Text(strings.noRoundsYet, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: t.tx3)),
+            // Only the layout with that button points to it.
+            if (newRoundButton) ...[
+              const SizedBox(height: 4),
+              Text(strings.tapNewRound, style: TextStyle(fontSize: 15, color: t.tx3)),
+            ],
+          ])),
+        ),
       );
     }
 
@@ -625,7 +653,7 @@ class _GameScreenState extends State<GameScreen> {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           marked,
           // The ♠ hangs outside the points, so the badge starts past it.
-          if (extras.isNotEmpty) ...[SizedBox(width: taker && !baited ? 11 : 4), badges],
+          if (extras.isNotEmpty) ...[SizedBox(width: taker && !baited ? 17 : 4), badges],
         ]),
       ),
     );

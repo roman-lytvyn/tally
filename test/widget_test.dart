@@ -105,6 +105,36 @@ void main() {
     }
   });
 
+  testWidgets('keeps a deal being entered while the window turns', (tester) async {
+    await openRound(tester);
+    await press(tester, '4');
+    await tester.pump();
+
+    for (final size in const [Size(2340, 1080), Size(1080, 2340), Size(2340, 1080)]) {
+      tester.view.physicalSize = size;
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(shownFor(0, '4').evaluate().length + shownFor(1, '4').evaluate().length, 1);
+    }
+
+    // One typed into the docked column stays open as the popup.
+    await press(tester, '2');
+    await tester.pump();
+    tester.view.physicalSize = const Size(1080, 2340);
+    await tester.pumpAndSettle();
+    expect(shownFor(0, '42').evaluate().length + shownFor(1, '42').evaluate().length, 1);
+  });
+
+  testWidgets('keeps the keypad in digit order in a right-to-left language', (tester) async {
+    SharedPreferences.setMockInitialValues({'deberc_lang': 'ar'});
+    const ar = AppStrings('ar');
+    await openApp(tester);
+    await tapText(tester, ar.newGame);
+    await tapText(tester, ar.newRound);
+
+    expect(tester.getCenter(find.text('1').last).dx, lessThan(tester.getCenter(find.text('3').last).dx));
+  });
+
   testWidgets('keeps the highlighted score as far from the colon as from the row edges', (tester) async {
     await openRound(tester);
 
@@ -924,6 +954,7 @@ void main() {
     // The panel names the round being changed; nothing in it overflows.
     expect(find.text(uk.editingRound(1)), findsOneWidget);
     expect(find.byTooltip(uk.delete), findsOneWidget);
+    expect(tester.getSize(find.byKey(const ValueKey('save'))).width, greaterThanOrEqualTo(80));
 
     // Cancelling the question keeps the round.
     await tapKey(tester, 'delete');
@@ -958,7 +989,7 @@ void main() {
     expect(find.text(uk.winLabel), findsOneWidget);
     final win = tester.widget<WinScreen>(find.byType(WinScreen));
     expect(win.winner, 1);
-    expect(win.fireworks, isTrue);
+    expect(find.byType(Fireworks), findsOneWidget);
   });
 
   testWidgets('shows no fireworks with animations switched off', (tester) async {
@@ -1236,6 +1267,9 @@ void main() {
             await tester.tap(find.byKey(const ValueKey('taker.0')));
             await tester.pumpAndSettle();
             expectFits(tester, size);
+            expect(tester.getSize(find.byKey(const ValueKey('save'))).width,
+                greaterThanOrEqualTo(tester.getSize(find.byType(EntryPanel)).width * 0.3),
+                reason: 'Cancel and Bait leave Save a readable width');
             if (size == sizes.first) {
               expect(tester.getSize(find.byType(EntryPanel)).width, size.width,
                   reason: 'a phone this size shows the popup at full size');
@@ -1263,6 +1297,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(EntryPanel), findsNothing);
     expect(find.text('#1'), findsOneWidget);
+  });
+
+  testWidgets('breaks everyone passed over two lines beside the wheel, for three players', (tester) async {
+    tester.view.physicalSize = const Size(411, 914);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues(
+        {'deberc_lang': 'uk', 'deberc_value_input': 'wheel', 'deberc_dealer_must_play': false});
+    await tester.pumpWidget(const DebertsApp());
+    await tester.pumpAndSettle();
+    await tapText(tester, '3');
+    await tapText(tester, uk.newGame);
+    await tapText(tester, uk.newRound);
+
+    final redeal = find.byKey(const ValueKey('redeal'));
+    final text = find.descendant(of: redeal, matching: find.text(uk.allPassed.replaceFirst(' — ', '\n')));
+    expect(text, findsOneWidget);
+    expect(tester.getSize(redeal).height, greaterThanOrEqualTo(32));
+    expect(tester.getRect(redeal).right,
+        closeTo(tester.getRect(find.byKey(const ValueKey('taker.0'))).right, 1));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('shows the version and the author on the about page, reached from the settings', (tester) async {
@@ -1508,7 +1563,8 @@ void main() {
     expect(find.text(uk.heldMsg(81)), findsOneWidget);
     final panel = tester.getRect(find.byType(EntryPanel));
     expect(tester.getRect(held).bottom, closeTo(panel.bottom, 12));
-    expect(tester.getRect(held).right, lessThan(panel.center.dx));
+    // Left of the keypad, whose first key in the last row is Cancel.
+    expect(tester.getRect(held).right, lessThan(tester.getRect(find.byKey(const ValueKey('cancel'))).left));
   });
 
   group('a phone on its side', () {
@@ -1542,7 +1598,8 @@ void main() {
         final last = tester.getRect(find.byKey(const ValueKey('taker.1')));
         expect(wheel.top, greaterThan(last.bottom));
         expect(wheel.left, closeTo(first.left, 0.5));
-        expect(wheel.width, closeTo(first.width, 0.5));
+        // As wide as the sides, stacked or next to each other.
+        expect(wheel.right, closeTo(last.right, 0.5));
         expect(wheel.bottom, lessThanOrEqualTo(411));
         expect(tester.takeException(), isNull);
       });
@@ -1557,6 +1614,113 @@ void main() {
       expect(wheel.bottom, lessThanOrEqualTo(tester.getRect(find.byKey(const ValueKey('held'))).top));
       expect(tester.takeException(), isNull);
     });
+
+    /// An iPhone on its side, a Pro Max unless [size] says otherwise, its
+    /// cutout on the left.
+    Future<void> startOnIphone(WidgetTester tester, Map<String, Object> prefs,
+        {GameRules rules = GameRules.deberc, Size size = const Size(956, 440)}) async {
+      SharedPreferences.setMockInitialValues({'deberc_lang': 'uk', ...prefs});
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      tester.view.padding = const FakeViewPadding(left: 54, right: 8, bottom: 21);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(DebertsApp(rules: rules));
+      await tester.pumpAndSettle();
+      await tapText(tester, uk.newGame);
+    }
+
+    testWidgets('keeps the header buttons off the round corners of an iPhone', (tester) async {
+      await startOnIphone(tester, {});
+      expect(tester.getRect(find.byKey(const ValueKey('header.settings'))).right, closeTo(956 - 40, 0.5));
+      expect(tester.getRect(find.byKey(const ValueKey('header.back'))).left, closeTo(54 + 14, 0.5));
+      expect(tester.takeException(), isNull);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+    testWidgets('leaves the header buttons where they are on Android', (tester) async {
+      await startOnIphone(tester, {});
+      expect(tester.getRect(find.byKey(const ValueKey('header.settings'))).right, closeTo(956 - 8 - 14, 0.5));
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+    testWidgets('gives a phone app taller sides, a lower wheel and a wider keypad', (tester) async {
+      await startOnIphone(tester, {'deberc_value_input': 'wheel'});
+      expect(tester.getSize(find.byKey(const ValueKey('taker.0'))).height, greaterThanOrEqualTo(44));
+      expect(tester.getSize(find.byKey(const ValueKey('valueWheel'))).height, lessThanOrEqualTo(156));
+      expect(tester.getSize(find.byKey(const ValueKey('cancel'))).width, greaterThan(84));
+      expect(tester.takeException(), isNull);
+    }, variant: const TargetPlatformVariant({TargetPlatform.iOS, TargetPlatform.android}));
+
+    for (final rules in GameRules.all) {
+      for (final size in const [Size(956, 440), Size(812, 375)]) {
+        testWidgets('fits ${rules.id} on an iPhone ${size.width.toInt()} wide without scrolling', (tester) async {
+          await startOnIphone(tester, {}, rules: rules, size: size);
+          for (final id in ['belote', 'baloot']) {
+            if (find.byKey(ValueKey(id)).evaluate().isNotEmpty) await tapKey(tester, id);
+          }
+          await tester.pumpAndSettle();
+          // The form has nothing left to scroll to.
+          for (final element in find.byType(SingleChildScrollView).evaluate()) {
+            final scrollable = find.descendant(of: find.byWidget(element.widget), matching: find.byType(Scrollable));
+            expect(tester.state<ScrollableState>(scrollable.first).position.maxScrollExtent, 0);
+          }
+          expect(tester.getSize(find.byKey(const ValueKey('taker.0'))).height, greaterThanOrEqualTo(28));
+          expect(tester.takeException(), isNull);
+        }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+      }
+    }
+
+    testWidgets('lays out a crowded game on an iPhone in finger-wide cells', (tester) async {
+      await startOnIphone(tester, {}, rules: GameRules.baloot);
+      Rect rect(String key) => tester.getRect(find.byKey(ValueKey(key)));
+      // The sides stand next to each other.
+      expect(rect('taker.1').top, rect('taker.0').top);
+      // Three contracts to a row, two declarations to a row.
+      expect(rect('doubling.2').top, rect('contract.hokm').top);
+      expect(rect('doubling.3').top, greaterThan(rect('contract.hokm').bottom));
+      expect(rect('sira.+').top, rect('fifty.+').top);
+      expect(rect('hundred.+').top, greaterThan(rect('sira.+').bottom));
+      // The redeal takes the key left of the zero.
+      final zero = tester.getRect(find.text('0').last);
+      expect(rect('redeal').right, lessThan(zero.left));
+      expect(rect('redeal').center.dy, closeTo(zero.center.dy, 2));
+      expect(tester.takeException(), isNull);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+    testWidgets('names an edited round beside its value on an iPhone', (tester) async {
+      await startOnIphone(tester, {}, rules: GameRules.baloot, size: const Size(812, 375));
+      await press(tester, '8');
+      await press(tester, '1');
+      await tester.pump();
+      await tapText(tester, uk.save);
+      await tapText(tester, '#1');
+      expect(find.textContaining(uk.editingRound(1)), findsOneWidget);
+      expect(tester.getSize(find.byKey(const ValueKey('delete'))).width, greaterThan(30));
+      expect(tester.takeException(), isNull);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+    // The lowest of the common Android phones: a status bar and a gesture bar.
+    for (final rules in GameRules.all) {
+      testWidgets('fits ${rules.id} on a low Android phone without scrolling', (tester) async {
+        SharedPreferences.setMockInitialValues({'deberc_lang': 'uk'});
+        tester.view.physicalSize = const Size(800, 360);
+        tester.view.devicePixelRatio = 1;
+        tester.view.padding = const FakeViewPadding(left: 32, top: 24, bottom: 24);
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(DebertsApp(rules: rules));
+        await tester.pumpAndSettle();
+        await tapText(tester, uk.newGame);
+        for (final id in ['belote', 'baloot']) {
+          if (find.byKey(ValueKey(id)).evaluate().isNotEmpty) await tapKey(tester, id);
+        }
+        await tester.pumpAndSettle();
+        for (final element in find.byType(SingleChildScrollView).evaluate()) {
+          final scrollable = find.descendant(of: find.byWidget(element.widget), matching: find.byType(Scrollable));
+          expect(tester.state<ScrollableState>(scrollable.first).position.maxScrollExtent, 0);
+        }
+        expect(tester.getRect(find.byKey(const ValueKey('taker.1'))).top,
+            tester.getRect(find.byKey(const ValueKey('taker.0'))).top);
+        expect(tester.takeException(), isNull);
+      }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+    }
 
     testWidgets('keeps the circles and sticks sheet compact', (tester) async {
       await start(tester, GameRules.deberc, {'deberc_style': 'traditional'});
@@ -1633,6 +1797,7 @@ void main() {
       ));
 
       expect(tester.takeException(), isNull);
+      expect(find.byType(Fireworks), findsOneWidget);
       final newGame = tester.getRect(find.text(uk.newGame));
       expect(newGame.bottom, lessThanOrEqualTo(size.height));
       expect(newGame.top, greaterThanOrEqualTo(0));
