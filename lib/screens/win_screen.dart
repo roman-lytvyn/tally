@@ -11,14 +11,12 @@ class WinScreen extends StatelessWidget {
   final List<int> scores;
   final int winner;
   final int players;
-  /// Whether the win is celebrated with fireworks.
-  final bool fireworks;
   final VoidCallback onUndo;
   final VoidCallback onNewGame;
 
   const WinScreen({
     super.key, required this.theme, required this.strings, required this.teamNames,
-    required this.scores, required this.winner, this.players = 4, this.fireworks = false,
+    required this.scores, required this.winner, this.players = 4,
     required this.onUndo, required this.onNewGame,
   });
 
@@ -57,7 +55,7 @@ class WinScreen extends StatelessWidget {
                   )),
           ),
         ),
-        if (fireworks) const Fireworks(),
+        const Fireworks(),
       ]),
     );
   }

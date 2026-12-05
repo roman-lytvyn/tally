@@ -1,6 +1,8 @@
+import 'dart:math' as math;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import '../layout.dart';
 import '../theme.dart';
 import '../l10n.dart';
 import '../models.dart';
@@ -234,6 +236,15 @@ class _EntryPanelState extends State<EntryPanel> {
 
   @override
   Widget build(BuildContext context) {
+    if (!_roomy) return _panel(context);
+    return LayoutBuilder(builder: (context, box) {
+      // The padding of the panel takes the rest.
+      _roomyHeight = box.maxHeight - 16;
+      return _panel(context);
+    });
+  }
+
+  Widget _panel(BuildContext context) {
     final score = _score;
     final side = widget.sideBySide;
     // The points of each side; beside the form they sit over the keypad.
@@ -280,7 +291,8 @@ class _EntryPanelState extends State<EntryPanel> {
     final upper = <Widget>[
           // An earlier round names itself and who dealt in it; for a new one the
           // badge above the score already shows who deals.
-          if (widget.number != null) ...[
+          // The roomier form names them in place of the caption of the sides.
+          if (widget.number != null && !_roomy) ...[
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -295,7 +307,7 @@ class _EntryPanelState extends State<EntryPanel> {
           if (_wheel && !side) _takerAndWheel() else _takerRow(),
           if (widget.rules.hasContracts) ...[
             SizedBox(height: _g),
-            _choiceRow([
+            _choiceRows([
               for (final c in widget.rules.contracts)
                 (ValueKey('contract.${c.id}'), s.contractName(c.id), _contract == c.id,
                     () => setState(() => _setContract(c.id))),
@@ -306,7 +318,7 @@ class _EntryPanelState extends State<EntryPanel> {
           // A contra and a re-contra are said about the contract the taker set.
           if (widget.rules.hasDoubling && !_doublingsWithContracts) ...[
             SizedBox(height: _g),
-            _choiceRow([for (final d in _doublings) _doublingChoice(d)]),
+            _choiceRows([for (final d in _doublings) _doublingChoice(d)]),
           ],
           if (_wheel && _bid != null) ...[
             SizedBox(height: _g),
@@ -316,7 +328,7 @@ class _EntryPanelState extends State<EntryPanel> {
             _valueSection(),
           ],
           if (_keptBy != null) ...[
-            const SizedBox(height: 6),
+            SizedBox(height: _roomy ? _g : 6),
             _sideRow(s.heldBy(_keptNames), _keptBy!, '✓', (i) => setState(() => _keeper = i)),
           ],
           if (!side) ...[
@@ -332,12 +344,22 @@ class _EntryPanelState extends State<EntryPanel> {
       if (widget.onDelete != null) _deleteBtn(),
       if (_sides == 2) _baitBtn(),
     ];
-    final actions = Row(children: [
-      _ghostBtn(s.cancel, widget.onCancel),
-      for (final extra in extras) ...[SizedBox(width: _g), extra],
-      SizedBox(width: _g),
-      Expanded(child: _saveBtn()),
-    ]);
+    // A long word shrinks within its share of the row, so Save always keeps
+    // the rest of it.
+    final actions = LayoutBuilder(builder: (context, box) {
+      Widget capped(Widget button) => ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: box.maxWidth * _wordShare), child: button);
+      return Row(children: [
+        // Delete and Bait together leave a narrow row no room for the word.
+        if (extras.length > 1 && box.maxWidth < _wordyRow)
+          SizedBox(width: _iconKeyWidth, child: _cancelIconBtn())
+        else
+          capped(_ghostBtn(s.cancel, widget.onCancel)),
+        for (final extra in extras) ...[SizedBox(width: _g), capped(extra)],
+        SizedBox(width: _g),
+        Expanded(child: _saveBtn()),
+      ]);
+    });
     return Container(
       decoration: BoxDecoration(
         color: t.bg,
@@ -356,7 +378,9 @@ class _EntryPanelState extends State<EntryPanel> {
                 Expanded(child: _smallerType(context, _formPane(upper, messages))),
                 const SizedBox(width: 10),
                 SizedBox(
-                  width: (box.maxWidth * 0.52).clamp(200.0, 300.0),
+                  width: _roomy
+                      ? (box.maxWidth * 0.45).clamp(200.0, 300.0)
+                      : (box.maxWidth * 0.52).clamp(200.0, 300.0),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     SizedBox(height: _scoreRowHeight, child: scoreRow),
                     SizedBox(height: _g),
@@ -378,12 +402,23 @@ class _EntryPanelState extends State<EntryPanel> {
   Widget _keypadAndActions(List<Widget> extras) => LayoutBuilder(builder: (context, box) {
     final keyWidth = (box.maxWidth - 2 * _gap) / 3;
     final keyHeight = (box.maxHeight - 4 * _gap) / 5;
+    // An edited round can be both deleted and baited: the roomier form then
+    // splits the row so that both words stay readable.
+    final crowded = _roomy && extras.length > 1;
     return Column(children: [
       Expanded(child: _buildNumpad()),
       const SizedBox(height: _gap),
       SizedBox(
         height: keyHeight,
-        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        child: crowded ? Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Expanded(flex: 6, child: SizedBox(key: const ValueKey('cancel'), child: _cancelIconBtn())),
+          const SizedBox(width: 4),
+          Expanded(flex: 6, child: extras[0]),
+          const SizedBox(width: 4),
+          Expanded(flex: 10, child: extras[1]),
+          const SizedBox(width: 4),
+          Expanded(flex: 10, child: _saveBtn()),
+        ]) : Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           SizedBox(key: const ValueKey('cancel'), width: keyWidth, child: _ghostBtn(s.cancel, widget.onCancel)),
           const SizedBox(width: _gap),
           if (extras.isNotEmpty) ...[
@@ -407,8 +442,9 @@ class _EntryPanelState extends State<EntryPanel> {
   Widget _formPane(List<Widget> form, List<Widget> messages) => LayoutBuilder(builder: (context, pane) {
     // The room the sides, the redeal, the value and the smallest wheel need,
     // and about as much again for each message.
-    final needed = _takerHeaderHeight + (_sides + 1) * (_rowH + _g) + 22 + 2 * _g + _minWheel;
-    final fills = _wheel && pane.maxHeight >= needed + messages.length * 48;
+    final rowsOverWheel = _roomy ? _roomyRows : _sides + 1;
+    final needed = _takerHeaderHeight + rowsOverWheel * (_rowH + _g) + 22 + 2 * _g + _minWheel;
+    final fills = _wheel && pane.maxHeight >= needed + messages.length * (_roomy ? _messageHeight : 48);
     final rows = [
       ...form,
       if (_wheel) ...[
@@ -422,7 +458,16 @@ class _EntryPanelState extends State<EntryPanel> {
       children: [
         if (fills) ...[
           ...rows,
-          Expanded(child: _valueWheelBox(null)),
+          if (_roomy)
+            Expanded(child: LayoutBuilder(builder: (context, room) => Align(
+              alignment: Alignment.topCenter,
+              child: SizedBox(
+                width: double.infinity,
+                child: _valueWheelBox(math.min(room.maxHeight, _maxRoomyWheel)),
+              ),
+            )))
+          else
+            Expanded(child: _valueWheelBox(null)),
         ] else
           Expanded(child: SingleChildScrollView(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -457,45 +502,73 @@ class _EntryPanelState extends State<EntryPanel> {
       decoration: BoxDecoration(color: bg,
           border: Border.all(color: color.withValues(alpha: 0.25)),
           borderRadius: BorderRadius.circular(10)),
-      padding: EdgeInsets.symmetric(horizontal: tight ? 10 : 12, vertical: tight ? 5 : 9),
+      padding: EdgeInsets.symmetric(horizontal: tight ? 10 : 12, vertical: _roomy ? 3 : tight ? 5 : 9),
       child: Row(children: [
         if (icon.isNotEmpty) ...[
           Text(icon, style: TextStyle(fontSize: tight ? 13 : 15, color: color)),
           SizedBox(width: tight ? 6 : 8),
         ],
-        Expanded(child: Text(text, style: TextStyle(fontSize: tight ? 12 : 14, fontWeight: FontWeight.w700, color: color))),
+        Expanded(child: Text(text, style: TextStyle(fontSize: tight ? 12 : 14, height: _roomy ? 1.15 : null,
+            fontWeight: FontWeight.w700, color: color))),
       ]),
     );
   }
 
   /// What the sides below are picked for, and the way to record a redeal
   /// when the rules allow one.
-  double get _takerHeaderHeight => widget.dealerMustPlay || _redealBelow ? 20 : _headerHeight;
+  double get _takerHeaderHeight => widget.dealerMustPlay || widget.sideBySide ? 20 : _headerHeight;
 
   /// Beside the keypad the form is too narrow to hold the redeal button next
   /// to the caption, so it takes a line under the sides.
-  bool get _redealBelow => widget.sideBySide && !widget.dealerMustPlay;
+  bool get _redealBelow => widget.sideBySide && !widget.dealerMustPlay && !_redealOnKeypad;
+
+  /// The roomier form hands the redeal the key a game without an instant win
+  /// leaves empty.
+  bool get _redealOnKeypad => _roomy && !widget.dealerMustPlay && !widget.rules.hasDebercWin;
+
+  /// The roomier form names the value of a deal made of declarations beside
+  /// the caption of the sides.
+  bool get _valueInHeader => _roomy && !_wheel && _hasValue;
 
   // Without the redeal button the label alone sets the height, so it sits at the top edge.
-  Widget _takerHeader() => SizedBox(
-        height: _takerHeaderHeight,
-        child: Row(children: [
-          Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(s.trumpTakenBy, maxLines: 1,
-              style: TextStyle(fontSize: 14, color: t.tx2, fontWeight: FontWeight.w600)))),
-          const SizedBox(width: 10),
-          if (!widget.dealerMustPlay && !_redealBelow)
-            Expanded(child: Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: _redealBtn(),
-            )),
-        ]),
-      );
+  Widget _takerHeader() {
+    final redeal = !widget.dealerMustPlay && !widget.sideBySide;
+    final caption = FittedBox(fit: BoxFit.scaleDown, child: _roomy && widget.number != null
+        ? Text.rich(TextSpan(text: '${s.editingRound(widget.number!)} · ', children: [
+            TextSpan(text: widget.teamNames[_dealer],
+                style: TextStyle(fontWeight: FontWeight.w800, color: t.teamColor(_dealer))),
+          ]), maxLines: 1, style: TextStyle(fontSize: 14, color: t.tx2, fontWeight: FontWeight.w600))
+        : Text(s.trumpTakenBy, maxLines: 1,
+            style: TextStyle(fontSize: 14, color: t.tx2, fontWeight: FontWeight.w600)));
+    return SizedBox(
+      height: _takerHeaderHeight,
+      // The caption takes no more than it needs, up to half the line, and what
+      // stands beside it gets all the rest.
+      child: LayoutBuilder(builder: (context, box) => Row(children: [
+        ConstrainedBox(
+            constraints: BoxConstraints(
+                maxWidth: redeal || _valueInHeader ? box.maxWidth / 2 : box.maxWidth),
+            child: caption),
+        const SizedBox(width: 10),
+        if (redeal)
+          Expanded(child: Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: _redealBtn(),
+          )),
+        if (_valueInHeader)
+          Expanded(child: Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: _wheelValue(),
+          )),
+      ])),
+    );
+  }
 
   Widget _redealBtn() => GestureDetector(
     key: const ValueKey('redeal'),
     onTap: () => widget.onSave(Round.redeal(dealer: _dealer, sides: _sides, gv: widget.rules.cardPoints)),
     child: Container(
-      height: widget.sideBySide ? 32 : 36,
+      height: _roomy ? math.max(32, _rowH - 8) : widget.sideBySide ? 32 : 36,
       padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
         color: t.surf,
@@ -505,11 +578,43 @@ class _EntryPanelState extends State<EntryPanel> {
       child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
         Icon(Icons.refresh, size: 16, color: t.tx2),
         const SizedBox(width: 4),
-        Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(s.allPassed, maxLines: 1,
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: t.tx)))),
+        // Beside the wheel the line is short, so the phrase breaks at the dash.
+        Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(
+            _wheel && !widget.sideBySide ? s.allPassed.replaceFirst(' — ', '\n') : s.allPassed,
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 13, height: 1.15, fontWeight: FontWeight.w700, color: t.tx)))),
       ]),
     ),
   );
+
+  /// The redeal as a key of the keypad, its text broken at the dash.
+  Widget _redealKey() => GestureDetector(
+    key: const ValueKey('redeal'),
+    onTap: () => widget.onSave(Round.redeal(dealer: _dealer, sides: _sides, gv: widget.rules.cardPoints)),
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+      decoration: BoxDecoration(
+        color: t.surf,
+        border: Border.all(color: t.bdr, width: 1.5),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      alignment: Alignment.center,
+      child: FittedBox(fit: BoxFit.scaleDown, child: Text(s.allPassed.split(' — ').map(_halved).join('\n'),
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 13, height: 1.15, fontWeight: FontWeight.w700, color: t.tx2))),
+    ),
+  );
+
+  /// [phrase] on two lines of about equal length when it is too long for one
+  /// line of a key.
+  static String _halved(String phrase) {
+    if (phrase.length <= 14) return phrase;
+    var at = -1;
+    for (var i = phrase.indexOf(' '); i >= 0; i = phrase.indexOf(' ', i + 1)) {
+      if (at < 0 || (2 * i - phrase.length).abs() < (2 * at - phrase.length).abs()) at = i;
+    }
+    return at < 0 ? phrase : phrase.replaceRange(at, at + 1, '\n');
+  }
 
   /// Whether no points have been typed for any side yet.
   bool get _nothingTyped => _entered.every((i) => (_raws[i] ?? '').isEmpty);
@@ -529,7 +634,7 @@ class _EntryPanelState extends State<EntryPanel> {
     children: [
       _takerHeader(),
       const SizedBox(height: 4),
-      if (widget.sideBySide)
+      if (widget.sideBySide && !_roomy)
         for (var i = 0; i < _sides; i++) ...[
           if (i > 0) SizedBox(height: _g),
           SizedBox(key: ValueKey('taker.$i'), height: _rowH, child: _takerChip(i)),
@@ -599,7 +704,11 @@ class _EntryPanelState extends State<EntryPanel> {
   Widget _valueSection() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      if (_bid != null)
+      // The roomier form has the value in the header, so the bid gets a row
+      // and the declarations follow without a caption.
+      if (_roomy) ...[
+        if (_bid != null) _bidRow(),
+      ] else if (_bid != null)
         SizedBox(
           height: _rowH,
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -613,7 +722,7 @@ class _EntryPanelState extends State<EntryPanel> {
       else
         SizedBox(height: widget.sideBySide ? 22 : 30, child: _valueLabel()),
       if (_allowed.isNotEmpty) ...[
-        SizedBox(height: _g),
+        if (!_roomy || _bid != null) SizedBox(height: _g),
         _declarationGrid(),
       ],
     ],
@@ -645,20 +754,29 @@ class _EntryPanelState extends State<EntryPanel> {
   }
 
   /// The declarations the deal can have, two to a row, or three when there are
-  /// so many that two would push the keypad off a phone.
+  /// so many that two would push the keypad off a phone. The roomier form has
+  /// two, wide enough for a finger and the name, while the height allows.
   Widget _declarationGrid() {
     final kinds = _allowed;
-    final perRow = kinds.length > 4 ? 3 : 2;
+    final perRow = _roomy ? _roomyKindsPerRow : kinds.length > 4 ? 3 : 2;
+    // With three to a row, each cell is as wide as its name and its minus
+    // need, whether or not it is picked yet.
+    final weighted = perRow == 3;
+    int weight(DeclarationKind k) =>
+        weighted ? s.declaration(k.id).length * 8 + 8 + (_max(k) > 1 ? _narrowMinus.round() : 0) : 1;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       for (var i = 0; i < kinds.length; i += perRow) ...[
         if (i > 0) SizedBox(height: _g),
         SizedBox(
           // The border is drawn inside, so the cell is taller by its width.
-          height: _rowH + 3,
+          height: _roomy ? _rowH : _rowH + 3,
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             for (var j = i; j < i + perRow; j++) ...[
               if (j > i) const SizedBox(width: _gap),
-              Expanded(child: j < kinds.length ? _declaration(kinds[j]) : const SizedBox()),
+              Expanded(
+                flex: j < kinds.length ? weight(kinds[j]) : weighted ? 70 : 1,
+                child: j < kinds.length ? _declaration(kinds[j]) : const SizedBox(),
+              ),
             ],
           ]),
         ),
@@ -674,8 +792,10 @@ class _EntryPanelState extends State<EntryPanel> {
     final on = count > 0;
     final once = _max(k) == 1;
     final color = on ? t.acc : t.tx2;
+    // A third of a row leaves the cell to the name until it is picked.
+    final narrow = (_roomy ? _roomyKindsPerRow : _allowed.length > 4 ? 3 : 2) == 3;
     void set(int to) => setState(() => _decl = _decl.withCount(k.id, to));
-    return Container(
+    final cell = Container(
       decoration: BoxDecoration(
         color: on ? t.accDim : Colors.transparent,
         border: Border.all(color: on ? t.accBdr : t.bdr, width: 1.5),
@@ -687,21 +807,26 @@ class _EntryPanelState extends State<EntryPanel> {
           behavior: HitTestBehavior.opaque,
           onTap: once ? () => set(on ? 0 : 1) : count < _max(k) ? () => set(count + 1) : null,
           child: Padding(
-            padding: const EdgeInsetsDirectional.only(start: 12, end: 10),
+            padding: EdgeInsetsDirectional.only(
+                start: narrow ? 2 : _roomy ? 6 : 12, end: narrow ? 2 : _roomy ? 4 : 10),
             child: Row(children: [
               Expanded(child: FittedBox(
                 fit: BoxFit.scaleDown,
-                alignment: AlignmentDirectional.centerStart,
+                alignment: narrow ? Alignment.center : AlignmentDirectional.centerStart,
                 child: Text(s.declaration(k.id), maxLines: 1,
                     style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: color)),
               )),
-              const SizedBox(width: 6),
-              if (once)
-                Icon(on ? Icons.check_circle : Icons.circle_outlined, size: 22, color: on ? t.acc : t.tx3)
-              else if (on)
-                Text('$count', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: color))
-              else
-                Icon(Icons.add, size: 22, color: t.tx3),
+              // A narrow cell is all name: its colors show that it is picked.
+              if (!narrow) ...[
+                SizedBox(width: _roomy ? 4 : 6),
+                if (once)
+                  Icon(on ? Icons.check_circle : Icons.circle_outlined, size: _roomy ? 20 : 22,
+                      color: on ? t.acc : t.tx3)
+                else if (on)
+                  Text('$count', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: color))
+                else
+                  Icon(Icons.add, size: _roomy ? 20 : 22, color: t.tx3),
+              ],
             ]),
           ),
         )),
@@ -711,7 +836,7 @@ class _EntryPanelState extends State<EntryPanel> {
             behavior: HitTestBehavior.opaque,
             onTap: () => set(count - 1),
             child: Container(
-              width: 44,
+              width: narrow ? _narrowMinus : _roomy ? 30 : 44,
               decoration: BoxDecoration(border: BorderDirectional(start: BorderSide(color: t.accBdr))),
               alignment: Alignment.center,
               child: Text('−', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: t.tx)),
@@ -719,7 +844,26 @@ class _EntryPanelState extends State<EntryPanel> {
           ),
       ]),
     );
+    // A narrow cell has the count on its corner, from the second one on.
+    if (!narrow || count < 2) return cell;
+    return Stack(clipBehavior: Clip.none, fit: StackFit.passthrough, children: [
+      cell,
+      PositionedDirectional(
+        top: -5,
+        end: -3,
+        child: IgnorePointer(child: Container(
+          width: 17,
+          height: 17,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: t.acc, shape: BoxShape.circle),
+          child: Text('$count', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: t.bg)),
+        )),
+      ),
+    ]);
   }
+
+  /// The width of the minus in a narrow declaration cell.
+  static const double _narrowMinus = 26;
 
   /// The bid of the deal, stepped through the bids the game allows.
   Widget _bidRow() {
@@ -752,8 +896,23 @@ class _EntryPanelState extends State<EntryPanel> {
     );
   }
 
-  /// Options side by side, the selected ones marked.
-  Widget _choiceRow(List<(Key, String, bool, VoidCallback)> options) => SizedBox(
+  /// Options side by side, the selected ones marked. The roomier form puts at
+  /// most three in a row.
+  Widget _choiceRows(List<(Key, String, bool, VoidCallback)> options) {
+    if (!_roomy || options.length <= _maxChoices) return _choiceRow(options, options.length);
+    final perRow = (options.length / (options.length / _maxChoices).ceil()).ceil();
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      for (var i = 0; i < options.length; i += perRow) ...[
+        if (i > 0) SizedBox(height: _g),
+        _choiceRow(options.sublist(i, math.min(i + perRow, options.length)), perRow),
+      ],
+    ]);
+  }
+
+  static const int _maxChoices = 3;
+
+  /// One row of [options] in [columns] of equal width.
+  Widget _choiceRow(List<(Key, String, bool, VoidCallback)> options, int columns) => SizedBox(
     height: _rowH,
     child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       for (final (i, (key, label, on, onTap)) in options.indexed) ...[
@@ -770,10 +929,12 @@ class _EntryPanelState extends State<EntryPanel> {
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1,
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: on ? t.acc : t.tx2))),
+                style: TextStyle(fontSize: _roomy ? 16 : 15, fontWeight: FontWeight.w700,
+                    color: on ? t.acc : t.tx2))),
           ),
         )),
       ],
+      for (var i = options.length; i < columns; i++) ...[const SizedBox(width: _gap), const Spacer()],
     ]),
   );
 
@@ -784,8 +945,74 @@ class _EntryPanelState extends State<EntryPanel> {
   static const double _gap = 6;
 
   // Beside the keypad the window is short, so the rows are lower and closer.
-  double get _rowH => widget.sideBySide ? 32 : _rowHeight;
-  double get _g => widget.sideBySide ? 4 : _gap;
+  double get _rowH => _roomy ? _roomyMetrics.row : widget.sideBySide ? 32 : _rowHeight;
+  double get _g => _roomy ? _roomyMetrics.gap : widget.sideBySide ? 4 : _gap;
+
+  /// Beside the keypad of a phone on its side the form fills the height with
+  /// rows a finger can hit.
+  bool get _roomy => widget.sideBySide && isMobileApp;
+
+  /// The height the roomier form is laid out in.
+  double _roomyHeight = 0;
+
+  /// The height of a two-line message with the space over it.
+  static const double _messageHeight = 36;
+
+  /// The rows of the roomier form, counted for the contract that has the most
+  /// of them, so that picking another one does not move the rest.
+  int get _roomyRows => _roomyRowsWith(_roomyKindsPerRow);
+
+  /// Two declarations to a row, or three where the window is too low for two
+  /// even in the lowest rows.
+  int get _roomyKindsPerRow => _wheel || _rowFor(_roomyRowsWith(2), 4) >= _minRoomyRow ? 2 : 3;
+
+  int _roomyRowsWith(int kindsPerRow) {
+    final rules = widget.rules;
+    var choices = 0;
+    var kinds = 0;
+    for (final c in rules.contracts) {
+      final chips = rules.contracts.length + (_doublingsWithContracts ? c.doublings.length : 0);
+      choices = math.max(choices, (chips / _maxChoices).ceil());
+      kinds = math.max(kinds, rules.declarations.where((k) => c.allows(k) > 0).length);
+    }
+    if (!rules.hasContracts) kinds = _allowed.length;
+    return 1 + // the sides
+        (_redealBelow ? 1 : 0) +
+        choices +
+        (rules.hasDoubling && !_doublingsWithContracts ? 1 : 0) +
+        (_bid != null ? 1 : 0) +
+        (_wheel ? 0 : (kinds / kindsPerRow).ceil()) +
+        (_keptBy != null ? 1 : 0);
+  }
+
+  /// The lowest row of the roomier form.
+  static const double _minRoomyRow = 28;
+
+  /// The height each of [rows] gets with [gap] between them.
+  double _rowFor(int rows, double gap) {
+    // Room for the note on a deal is kept before there is anything to say, so
+    // that the rows stay put when one appears, and for the points left over
+    // from earlier deals under it.
+    final messages = 1 + (widget.heldPoints != null ? 1 : 0);
+    final taken = 20 + 4 + // the caption of the sides
+        (_wheel ? 22 + _minWheel : 0) +
+        messages * _messageHeight;
+    return (_roomyHeight - taken - (rows + (_wheel ? 1 : 0)) * gap) / rows;
+  }
+
+  /// The rows share the height left by the captions and the messages, so that
+  /// every game fits without scrolling in rows as tall as it allows.
+  ({double row, double gap}) get _roomyMetrics {
+    final rows = _roomyRows;
+    double rowFor(double gap) => _rowFor(rows, gap);
+    // A game with few rows spreads them out; a wheel takes the room itself.
+    final tallest = _wheel ? 52.0 : 64.0;
+    final gap = !_wheel && rowFor(12) >= tallest ? 12.0 : rowFor(8) >= 40 ? 8.0 : rowFor(6) >= 34 ? 6.0 : 4.0;
+    return (row: rowFor(gap).clamp(_minRoomyRow, tallest).floorToDouble(), gap: gap);
+  }
+
+  /// The tallest the wheel of the roomier form grows.
+  static const double _maxRoomyWheel = 156;
 
   /// A label followed by one chip per side, the [selected] one marked. In
   /// the narrow form beside the keypad the label goes over the chips.
@@ -798,6 +1025,16 @@ class _EntryPanelState extends State<EntryPanel> {
             height: widget.sideBySide ? _rowH : 40, child: _sideChip(i, selected == i, mark, () => onSelect(i)))),
       ],
     ]);
+    if (_roomy) {
+      return Row(children: [
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 84),
+          child: FittedBox(fit: BoxFit.scaleDown, child: caption),
+        ),
+        const SizedBox(width: _gap),
+        Expanded(child: chips),
+      ]);
+    }
     return widget.sideBySide
         ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [caption, const SizedBox(height: 2), chips])
         : Row(children: [caption, const SizedBox(width: 8), Expanded(child: chips)]);
@@ -809,6 +1046,7 @@ class _EntryPanelState extends State<EntryPanel> {
         child: Container(
           decoration: BoxDecoration(color: t.nk, borderRadius: BorderRadius.circular(12)),
           alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 6),
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: Text('✦ ${s.deberc}', maxLines: 1,
@@ -818,8 +1056,8 @@ class _EntryPanelState extends State<EntryPanel> {
       );
 
   Widget _sideChip(int i, bool on, String mark, VoidCallback onTap) {
-    final name = Text('${on ? '$mark ' : ''}${widget.teamNames[i]}', maxLines: 1, overflow: TextOverflow.ellipsis,
-        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: on ? t.teamColor(i) : t.tx2));
+    final name = Text('${on ? '$mark ' : ''}${widget.teamNames[i]}', maxLines: 1,
+        style: TextStyle(fontSize: _roomy ? 17 : 15, fontWeight: FontWeight.w700, color: on ? t.teamColor(i) : t.tx2));
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
@@ -831,8 +1069,8 @@ class _EntryPanelState extends State<EntryPanel> {
           borderRadius: BorderRadius.circular(12),
         ),
         alignment: Alignment.center,
-        // In the narrow form a name shrinks rather than being cut off.
-        child: widget.sideBySide ? FittedBox(fit: BoxFit.scaleDown, child: name) : name,
+        // A name shrinks rather than being cut off.
+        child: FittedBox(fit: BoxFit.scaleDown, child: name),
       ),
     );
   }
@@ -879,10 +1117,16 @@ class _EntryPanelState extends State<EntryPanel> {
   /// The docked panel gives its keypad the height the column leaves free.
   bool get _fillNumpad => widget.sideBySide || widget.docked;
 
-  Widget _buildNumpad() {
+  /// Digits keep the order of a keypad in a right-to-left language too.
+  Widget _buildNumpad() => Directionality(textDirection: TextDirection.ltr, child: _numpadKeys());
+
+  Widget _numpadKeys() {
     const keys = ['1','2','3','4','5','6','7','8','9','','0','⌫'];
     Widget key(String k) {
-      if (k.isEmpty) return widget.rules.hasDebercWin ? _debercKey() : const SizedBox();
+      if (k.isEmpty) {
+        if (widget.rules.hasDebercWin) return _debercKey();
+        return _redealOnKeypad ? _redealKey() : const SizedBox();
+      }
       final isDel = k == '⌫';
       return GestureDetector(
         onTap: () => _tap(k),
@@ -923,14 +1167,33 @@ class _EntryPanelState extends State<EntryPanel> {
   Widget _ghostText(String label) =>
       Text(label, maxLines: 1, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: t.tx2));
 
+  /// The most of the buttons' row that Cancel or Bait takes under the form.
+  static const double _wordShare = 0.3;
+
+  /// The narrowest row that holds Cancel as a word beside two more buttons.
+  static const double _wordyRow = 360;
+  static const double _iconKeyWidth = 48;
+
   Widget _ghostBtn(String label, VoidCallback onTap) => GestureDetector(
     onTap: onTap,
     child: Container(
       height: _rowHeight,
       padding: EdgeInsets.symmetric(horizontal: widget.sideBySide ? 6 : 14),
-      alignment: Alignment.center,
       decoration: BoxDecoration(color: t.surf, borderRadius: BorderRadius.circular(12)),
-      child: widget.sideBySide ? FittedBox(fit: BoxFit.scaleDown, child: _ghostText(label)) : _ghostText(label),
+      child: Center(widthFactor: 1, child: FittedBox(fit: BoxFit.scaleDown, child: _ghostText(label))),
+    ),
+  );
+
+  /// A cross rather than a word, where the word would not be readable.
+  Widget _cancelIconBtn() => Tooltip(
+    message: s.cancel,
+    child: GestureDetector(
+      onTap: widget.onCancel,
+      child: Container(
+        height: _rowHeight,
+        decoration: BoxDecoration(color: t.surf, borderRadius: BorderRadius.circular(12)),
+        child: Icon(Icons.close, size: 23, color: t.tx2),
+      ),
     ),
   );
 
@@ -980,24 +1243,24 @@ class _EntryPanelState extends State<EntryPanel> {
     onTap: _bait,
     child: Container(
       height: _rowHeight,
-      padding: EdgeInsets.symmetric(horizontal: widget.sideBySide ? 2 : 14),
-      alignment: Alignment.center,
+      padding: EdgeInsets.symmetric(horizontal: widget.sideBySide ? 6 : 14),
       decoration: BoxDecoration(
         color: t.dangerDim,
         border: Border.all(color: t.danger.withValues(alpha: 0.3), width: 1.5),
         borderRadius: BorderRadius.circular(12),
       ),
-      child: widget.sideBySide ? FittedBox(fit: BoxFit.scaleDown, child: _baitText()) : _baitText(),
+      child: Center(widthFactor: 1, child: FittedBox(fit: BoxFit.scaleDown, child: _baitText())),
     ),
   );
 
   Widget _saveBtn() {
     final enabled = _complete;
     return GestureDetector(
+      key: const ValueKey('save'),
       onTap: enabled ? _save : null,
       child: Container(
         height: _rowHeight,
-        padding: const EdgeInsets.symmetric(horizontal: 4),
+        padding: EdgeInsets.symmetric(horizontal: widget.sideBySide ? 7 : 4),
         decoration: BoxDecoration(
           gradient: enabled ? t.ctaGradient : null,
           color: enabled ? null : t.acc.withValues(alpha: 0.15),
