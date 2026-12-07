@@ -559,10 +559,12 @@ website:
 
 # Runs only once Play credentials exist, so the rest of the pipeline works
 # without them. One service account uploads every app that has a Play listing,
-# APP_GOOGLE_PLAY in its profile, to that listing's closed testing track and
-# sends it to Google review; testers get it as soon as Google approves it. The
-# "Changes" list of the GitLab release becomes the "What's new" text. Listing
-# texts, screenshots and icons are edited by hand in the Play Console.
+# APP_GOOGLE_PLAY in its profile, to that listing's closed testing (Alpha) track
+# and promotes the same release to Production at once, to every user and not a
+# staged rollout. Google reviews it first; testers and the public get it as soon
+# as it is approved. The "Changes" list of the GitLab release becomes the
+# "What's new" text. Listing texts, screenshots and icons are edited by hand in
+# the Play Console.
 google-play:
   extends: .each-app
   stage: deploy
@@ -608,6 +610,7 @@ google-play:
         aab:"$APP_FILE_NAME-$VERSION.aab" \
         skip_upload_apk:true \
         track:alpha \
+        track_promote_to:production \
         release_status:completed \
         metadata_path:play-metadata \
         skip_upload_changelogs:false \
