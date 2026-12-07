@@ -1567,6 +1567,25 @@ void main() {
     expect(tester.getRect(held).right, lessThan(tester.getRect(find.byKey(const ValueKey('cancel'))).left));
   });
 
+  testWidgets('gives the buttons under a tablet keypad the height of its keys', (tester) async {
+    SharedPreferences.setMockInitialValues({'deberc_lang': 'uk'});
+    tester.view.physicalSize = const Size(1366, 1024);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const DebertsApp());
+    await tester.pumpAndSettle();
+    await tapText(tester, uk.newGame);
+
+    Rect around(Finder finder) => tester.getRect(find.ancestor(of: finder, matching: find.byType(Container)).first);
+    final one = around(find.descendant(of: find.byType(EntryPanel), matching: find.text('1')));
+    final save = around(find.text(uk.save));
+    final cancel = around(find.text(uk.cancel));
+    expect(one.height, greaterThan(60));
+    expect(save.height, closeTo(one.height, 0.5));
+    expect(cancel.height, closeTo(one.height, 0.5));
+    expect(tester.takeException(), isNull);
+  });
+
   group('a phone on its side', () {
     Future<void> start(WidgetTester tester, GameRules rules, Map<String, Object> prefs) async {
       SharedPreferences.setMockInitialValues({'deberc_lang': 'uk', ...prefs});
