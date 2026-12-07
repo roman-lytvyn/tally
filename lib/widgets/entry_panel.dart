@@ -349,7 +349,7 @@ class _EntryPanelState extends State<EntryPanel> {
     final actions = LayoutBuilder(builder: (context, box) {
       Widget capped(Widget button) => ConstrainedBox(
           constraints: BoxConstraints(maxWidth: box.maxWidth * _wordShare), child: button);
-      return Row(crossAxisAlignment: widget.docked ? CrossAxisAlignment.stretch : CrossAxisAlignment.center, children: [
+      return Row(children: [
         // Delete and Bait together leave a narrow row no room for the word.
         if (extras.length > 1 && box.maxWidth < _wordyRow)
           SizedBox(width: _iconKeyWidth, child: _cancelIconBtn())
@@ -396,16 +396,9 @@ class _EntryPanelState extends State<EntryPanel> {
                 ...upper,
                 const SizedBox(height: 8),
                 if (widget.docked)
-                  // The keys stretch to the column, so the buttons under them
-                  // take the height of a key row rather than stay a thin strip.
-                  Expanded(child: LayoutBuilder(builder: (context, box) {
-                    final keyHeight = math.max(_rowHeight, (box.maxHeight - 8 - 3 * _gap) / 5);
-                    return Column(children: [
-                      Expanded(child: _buildNumpad()),
-                      const SizedBox(height: 8),
-                      SizedBox(height: keyHeight, child: actions),
-                    ]);
-                  }))
+                  // The keys stretch to the column, so the buttons join them as
+                  // its last row, each under a column of keys.
+                  Expanded(child: _keypadAndActions(extras))
                 else ...[numpad, const SizedBox(height: 8), actions],
               ],
             ),

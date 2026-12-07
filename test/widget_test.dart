@@ -1583,6 +1583,9 @@ void main() {
     expect(one.height, greaterThan(60));
     expect(save.height, closeTo(one.height, 0.5));
     expect(cancel.height, closeTo(one.height, 0.5));
+    // Cancel sits under the first column of keys, as wide as one.
+    expect(cancel.left, closeTo(one.left, 0.5));
+    expect(cancel.width, closeTo(one.width, 0.5));
     expect(tester.takeException(), isNull);
   });
 
