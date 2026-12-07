@@ -34,7 +34,8 @@ class AppHeader extends StatelessWidget {
     // the bar, so on iOS the buttons stay further from them.
     final inset = MediaQuery.paddingOf(context);
     final rounded = isIosApp && button < 44 && inset.horizontal > 0;
-    double edge(double safe) => rounded ? math.max(14, _cornerClearance - safe) : 14;
+    final tablet = MediaQuery.sizeOf(context).shortestSide >= 600;
+    double edge(double safe) => rounded ? math.max(14, _cornerClearance - safe) : tablet ? 24 : 14;
     return DecoratedBox(
       key: const ValueKey('header'),
       decoration: BoxDecoration(color: theme.bg2, border: Border(bottom: BorderSide(color: theme.bdr))),

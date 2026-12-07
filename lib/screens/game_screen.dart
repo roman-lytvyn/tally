@@ -187,7 +187,13 @@ class _GameScreenState extends State<GameScreen> {
       onPointerDown: (_) => _entryOpen = true,
       child: ColoredBox(
         color: t.bg,
-        child: SizedBox.expand(
+        child: Padding(
+          // A tablet's screen corners are round, so the last row and the
+          // right-hand keys stay clear of them.
+          padding: MediaQuery.sizeOf(context).shortestSide >= 600
+              ? const EdgeInsets.only(right: 12, bottom: 8)
+              : EdgeInsets.zero,
+          child: SizedBox.expand(
           // The panel is laid out at the column width, so it fills the column
           // at its natural type size, and shrinks whole only on a short screen.
           child: LayoutBuilder(builder: (context, area) => FittedBox(
@@ -217,7 +223,7 @@ class _GameScreenState extends State<GameScreen> {
               ),
             ),
           )),
-        ),
+        )),
       )),
     );
   }
