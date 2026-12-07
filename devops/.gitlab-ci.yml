@@ -613,13 +613,27 @@ google-play:
         aab:"$APP_FILE_NAME-$VERSION.aab" \
         skip_upload_apk:true \
         track:alpha \
-        track_promote_to:production \
         release_status:completed \
         metadata_path:play-metadata \
         skip_upload_changelogs:false \
         skip_upload_metadata:false \
         skip_upload_images:false \
         skip_upload_screenshots:false
+    - |
+      # Second call: copies the release now in Alpha to Production, to every
+      # user at once.
+      fastlane run upload_to_play_store \
+        json_key:play-account.json \
+        package_name:"$APP_PACKAGE_ID" \
+        track:alpha \
+        track_promote_to:production \
+        track_promote_release_status:completed \
+        skip_upload_aab:true \
+        skip_upload_apk:true \
+        skip_upload_changelogs:true \
+        skip_upload_metadata:true \
+        skip_upload_images:true \
+        skip_upload_screenshots:true
     - rm -f play-account.json
 
 # The tag is rebuilt on Windows the same way it is on Linux for Android: a tag
