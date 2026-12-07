@@ -1,0 +1,28 @@
+Rangez le crayon et le papier. L’application connaît les règles du deberc, jeu de cartes ukrainien : elle retient qui donne, calcule pour vous les dedans et les litiges et note le score en ronds et en bâtons, comme sur une vraie feuille de marque.
+
+CE QU’ELLE FAIT POUR VOUS
+• Calcul automatique : saisissez les points d’un camp, l’autre reçoit le reste de la donne
+• Dedans : vous avez pris l’atout et marqué moins, toute la donne va aux adversaires
+• Litige : une égalité suit la règle de votre table (reportée, aux adversaires, ou chacun garde les siens), avec une indication avant d’enregistrer
+• Pénalités : un troisième dedans ou une donne sans un seul pli retire seul 50 ou 100 points, si votre table joue ainsi
+• Annonces : comptez tierces, cinquantes et bella avec « − » et « + », ou faites tourner la roue de 162 à 662
+• Donneur : le badge « donne » passe seul au suivant et le camp preneur est déjà choisi ; si tout le monde passe, un geste note la redonne
+• Le deberc gagne d’un coup : sept atouts à la suite terminent la partie, une touche est prévue à côté du zéro
+• Parties en 301, 501 ou 1001, avec les points qui manquent affichés à côté de chaque camp
+
+VOTRE TABLE, VOS RÈGLES
+• Deux ou trois joueurs chacun pour soi, ou deux équipes de deux
+• Vos propres noms, ou simplement « Nous » et « Eux »
+• Ronds et bâtons comme sur le papier (rond barré 100, rond 50, bâton 20), ou chiffres
+• Annulez la dernière donne d’un geste ; ouvrez, modifiez ou supprimez n’importe quelle autre, totaux, donneur et gagnant sont recalculés
+• Les règles du deberc sont intégrées, sans internet
+
+PENSÉ POUR LA TABLE
+• Thèmes sombre et clair
+• Mode portrait et paysage ; téléphones et tablettes
+• Sept langues : ukrainien, anglais, français, bulgare, croate, néerlandais et arabe
+• Fonctionne hors connexion
+• Sans publicité, sans compte, sans suivi : vos parties restent sur votre téléphone
+• Gratuit, et le code est ouvert
+
+Vous jouez à la belote, au belot bulgare, à la bela, au klaverjas, à la coinche ou au baloot ? Chacun a sa propre application dans la même famille.
