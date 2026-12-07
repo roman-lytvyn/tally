@@ -1,0 +1,28 @@
+Ostavite olovku i papir. Aplikacija zna pravila deberca: pamti tko dijeli, umjesto vas računa bajt i jaja i bilježi rezultat kružićima i crticama, baš kao na pravom listu.
+
+ŠTO RADI UMJESTO VAS
+• Automatsko bodovanje: upišete bodove jedne strane, ostatak dijeljenja dobiva druga
+• Bajt: zvali ste aduta, a skupili manje, cijelo dijeljenje ide protivnicima
+• Jaja: neriješeno ide po pravilu vašeg stola (prenosi se, ide protivnicima ili svatko zadržava svoje), uz upozorenje prije spremanja
+• Kazne: treći bajt ili dijeljenje bez ijednog štiha samo oduzima 50 ili 100 bodova, ako vaš stol tako igra
+• Zvanja: terce, pedesetice i bela tipkama „−” i „+” ili kotačićem od 162 do 662
+• Tko dijeli: oznaka „dijeli” sama ide dalje, a strana koja zove aduta već je odabrana; ako svi kažu dalje, jedan dodir bilježi ponovno dijeljenje
+• Deberc odmah pobjeđuje: sedam aduta zaredom završava igru, za to postoji tipka uz nulu
+• Igra do 301, 501 ili 1001, uz svaku stranu vidi se koliko joj bodova još treba
+
+VAŠ STOL, VAŠA PRAVILA
+• Dva ili tri igrača svaki za sebe, ili dvije ekipe po dvoje
+• Vlastita imena ili samo „Mi” i „Vi”
+• Kružići i crtice kao na papiru (prekriženi kružić 100, kružić 50, crtica 20) ili obične znamenke
+• Zadnje dijeljenje poništava se jednim dodirom, a svako drugo možete otvoriti, promijeniti ili obrisati; zbrojevi, djelitelj i pobjednik računaju se ponovno
+• Pravila deberca su ugrađena, internet nije potreban
+
+PRAKTIČNO ZA STOLOM
+• Tamna i svijetla tema
+• Portret i pejzaž; mobiteli i tableti
+• Sedam jezika: ukrajinski, engleski, francuski, bugarski, hrvatski, nizozemski i arapski
+• Radi bez interneta
+• Bez reklama, bez računa, bez praćenja: vaše igre ostaju u vašem mobitelu
+• Besplatno, a kôd je otvoren
+
+Igrate belot, belu, klaverjas, coinche ili baloot? Za svaku igru iz te obitelji postoji posebna aplikacija.

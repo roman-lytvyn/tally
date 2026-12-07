@@ -1,0 +1,28 @@
+Put away the pencil and paper. Deberc knows the rules of the classic Ukrainian card game: it remembers who deals, works out bait and eggs for you and writes the score in circles and sticks, just like on a real score sheet.
+
+WHAT IT DOES FOR YOU
+• Automatic scoring: enter one side's points and the opponents get the rest of the deal
+• Bait: the trump-taker scored less, so the whole deal goes to the opponents
+• Eggs: a tie follows your table's rule: held over, to the opponents, or each keeps their own, with a hint before you save
+• Penalties: a third bait or skis (a deal without a single trick) takes off 50 or 100 points by itself, if your table plays that way
+• Declarations: count tierces, fifties and bella with "−" and "+", or spin the wheel from 162 up to 662
+• Dealer tracking: the deals badge moves on by itself and the side taking the trump is already picked; one tap records a redeal when everyone passes
+• Deberc wins outright: seven trumps in a row end the game on the spot, there is a key right next to zero
+• Games to 301, 501 or 1001, with the points still needed shown next to each side
+
+YOUR TABLE, YOUR RULES
+• Two or three players each for themselves, or two teams of two
+• Your own names, or just "Us" and "Them"
+• Circles and sticks as on paper (crossed circle 100, circle 50, stick 20), or plain digits
+• Undo the last deal with one tap; open, change or delete any other deal, and totals, dealer and winner are recalculated
+• The rules of Deberc are built in, no internet needed
+
+MADE FOR THE TABLE
+• Dark and light themes
+• Portrait and landscape; phones and tablets
+• Seven languages: Ukrainian, English, French, Bulgarian, Croatian, Dutch and Arabic
+• Works offline
+• No ads, no accounts, no tracking: your games stay on your phone
+• Free, and the code is open
+
+Playing Belote, Bulgarian Belot, Bela, Klaverjas, Coinche or Baloot? Each has its own app from the same family.

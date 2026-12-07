@@ -563,8 +563,9 @@ website:
 # and promotes the same release to Production at once, to every user and not a
 # staged rollout. Google reviews it first; testers and the public get it as soon
 # as it is approved. The "Changes" list of the GitLab release becomes the
-# "What's new" text. Listing texts, screenshots and icons are edited by hand in
-# the Play Console.
+# "What's new" text. The store listing (title, descriptions and screenshots per
+# language) lives in devops/play/<app>/<locale> and is uploaded with every
+# release; the icon and the feature graphic are kept in the Play Console.
 google-play:
   extends: .each-app
   stage: deploy
@@ -593,6 +594,8 @@ google-play:
     - |
       # The bullet list under "Changes" in the release description, without the
       # heading and the Downloads section; Play allows 500 characters.
+      mkdir -p play-metadata
+      if [ -d "devops/play/$APP" ]; then cp -r "devops/play/$APP/." play-metadata/; fi
       notes=play-metadata/en-US/changelogs
       mkdir -p "$notes"
       curl -sf -H "JOB-TOKEN: $CI_JOB_TOKEN" \
@@ -613,9 +616,9 @@ google-play:
         release_status:completed \
         metadata_path:play-metadata \
         skip_upload_changelogs:false \
-        skip_upload_metadata:true \
-        skip_upload_images:true \
-        skip_upload_screenshots:true
+        skip_upload_metadata:false \
+        skip_upload_images:false \
+        skip_upload_screenshots:false
     - |
       # Second call: copies the release now in Alpha to Production, to every
       # user at once.

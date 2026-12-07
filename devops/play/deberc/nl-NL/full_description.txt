@@ -1,0 +1,28 @@
+Leg potlood en papier weg. De app kent de regels van deberc, het Oekraïense kaartspel: hij onthoudt wie deelt, rekent bait en eieren voor je uit en schrijft de score in rondjes en streepjes, net als op een echt scoreblad.
+
+WAT DE APP VOOR JE DOET
+• Automatisch tellen: voer de punten van één partij in en de tegenpartij krijgt de rest van het spel
+• Bait: troef gemaakt en minder gehaald, het hele spel gaat naar de tegenpartij
+• Eieren: een gelijkspel volgt de regel van jullie tafel (doorgeschoven, naar de tegenpartij, of ieder houdt het zijne), met een hint voordat je opslaat
+• Straffen: een derde bait of een spel zonder één slag trekt zelf 50 of 100 punten af, als jullie zo spelen
+• Roem: tel terts, vijftig en bella met "−" en "+", of draai aan het wiel van 162 tot 662
+• Wie deelt: het label "geeft" schuift vanzelf door en de partij die troef maakt is al gekozen; past iedereen, dan legt één tik een nieuwe deling vast
+• Deberc wint meteen: zeven troeven op een rij beslissen de partij, er is een toets naast de nul
+• Spelen tot 301, 501 of 1001, met naast elke partij hoeveel punten er nog nodig zijn
+
+JOUW TAFEL, JOUW REGELS
+• Twee of drie spelers ieder voor zich, of twee teams van twee
+• Je eigen namen, of gewoon "Wij" en "Zij"
+• Rondjes en streepjes zoals op papier (doorgestreept rondje 100, rondje 50, streepje 20), of gewone cijfers
+• Neem het laatste spel met één tik terug; open, wijzig of verwijder elk ander spel, totalen, gever en winnaar worden opnieuw berekend
+• De regels van deberc zitten in de app, zonder internet
+
+GEMAAKT VOOR AAN TAFEL
+• Donker en licht thema
+• Staand en liggend; telefoons en tablets
+• Zeven talen: Oekraïens, Engels, Frans, Bulgaars, Kroatisch, Nederlands en Arabisch
+• Werkt offline
+• Geen advertenties, geen accounts, geen tracking: je spellen blijven op je telefoon
+• Gratis, en de code is open
+
+Speel je belote, Bulgaarse belot, bela, klaverjas, coinche of baloot? Elk heeft een eigen app in dezelfde familie.
