@@ -1,1 +1,1 @@
-Deberc scorer: auto bait, eggs and skis, circles and sticks, 7 languages
+Keeps score for Deberc at the table. Counts points and penalties for you.
