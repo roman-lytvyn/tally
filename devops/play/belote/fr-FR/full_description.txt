@@ -1,0 +1,25 @@
+Rangez le papier et le crayon. L’appli connaît les règles de la belote : elle sait qui donne, compte les annonces et la belote-rebelote, repère le dedans et la litige, et il ne reste à table qu’à jouer et à annoncer les points.
+
+CE QU’ELLE FAIT POUR VOUS
+• Comptage automatique : saisissez les points d’un camp, le reste de la donne revient à l’autre
+• Dedans : le preneur a fait moins, donc toute la donne et ses annonces vont aux adversaires, tandis que la belote-rebelote reste à celui qui l’a annoncée
+• Litige : une égalité suit la règle de votre table : reportée, aux adversaires, ou chacun garde ses points, avec une indication avant d’enregistrer
+• Annonces : tierce, cinquante, cent, quatre valets, quatre neufs, belote-rebelote et capot avec « − » et « + », ou la roue de 162 à 822
+• Suivi du donneur : le badge « donne » avance tout seul et le camp à gauche du donneur est déjà choisi comme preneur ; un geste enregistre une nouvelle donne quand tout le monde passe
+• Parties à 1000 ou 500, avec les points restants affichés à côté de chaque camp
+
+VOTRE TABLE, VOS RÈGLES
+• Deux ou trois joueurs chacun pour soi, ou deux équipes de deux
+• Vos propres noms, ou simplement « Nous » et « Eux »
+• Annulez la dernière donne d’un geste ; ouvrez, modifiez ou supprimez n’importe quelle autre, et totaux, donneur et vainqueur sont recalculés
+• Les règles de la belote sont intégrées, dans les sept langues, sans internet
+
+CONÇUE POUR LA TABLE
+• Thèmes clair et sombre
+• Portrait et paysage ; téléphones et tablettes
+• Sept langues : ukrainien, anglais, français, bulgare, croate, néerlandais et arabe
+• Fonctionne hors ligne
+• Sans pub, sans compte, sans suivi : vos parties restent sur votre téléphone
+• Gratuite, et le code est ouvert
+
+Vous jouez au deberc, à la belote bulgare, à la bela, au klaverjas, à la coinche ou à la baloot ? Chacun a sa propre appli dans la même famille.

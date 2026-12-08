@@ -1,0 +1,1 @@
+Keeps score for Belote at the table. Counts points and declarations for you.

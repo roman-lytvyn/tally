@@ -1,0 +1,25 @@
+Leg pen en papier weg. De app kent de regels van het Franse kaartspel belote: ze onthoudt wie er geeft, telt meldingen en belote-rebelote voor je, ziet dedans en litige en aan tafel hoef je alleen nog te spelen en de punten te noemen.
+
+WAT DE APP VOOR JE DOET
+• Automatisch tellen: vul de punten van één kant in, de rest van de ronde gaat naar de ander
+• Dedans: de troefkiezer haalde minder, dus de hele ronde met alle meldingen gaat naar de tegenstanders, terwijl belote-rebelote bij de melder blijft
+• Litige: een gelijkspel volgt de regel van jullie tafel: doorgeschoven, naar de tegenstanders of ieder houdt het eigen, met een hint voor het opslaan
+• Meldingen: tierce, vijftig, honderd, vier boeren, vier negens, belote-rebelote en capot met “−” en “+” of met het wiel van 162 tot 822
+• Gever bijhouden: het label “geeft” schuift vanzelf door en de kant links van de gever is al gekozen als troefkiezer; als iedereen past, noteert één tik een herdeling
+• Partijen tot 1000 of 500, met de nog benodigde punten naast elke kant
+
+JULLIE TAFEL, JULLIE REGELS
+• Twee of drie spelers ieder voor zich, of twee teams van twee
+• Eigen namen, of gewoon “Wij” en “Zij”
+• De laatste ronde maak je met één tik ongedaan; elke andere ronde open je, wijzig je of verwijder je, en totalen, gever en winnaar worden herberekend
+• De regels van belote zitten in de app, in alle zeven talen, zonder internet
+
+GEMAAKT VOOR AAN TAFEL
+• Donker en licht thema
+• Staand en liggend; telefoons en tablets
+• Zeven talen: Oekraïens, Engels, Frans, Bulgaars, Kroatisch, Nederlands en Arabisch
+• Werkt offline
+• Geen reclame, geen accounts, geen tracking: je spellen blijven op je telefoon
+• Gratis, en de code is open
+
+Speel je deberc, Bulgaarse belot, bela, klaverjas, coinche of baloot? Elk heeft een eigen app uit dezelfde familie.
