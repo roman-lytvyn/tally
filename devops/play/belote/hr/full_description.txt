@@ -1,0 +1,25 @@
+Odložite papir i olovku. Aplikacija zna pravila francuske igre belote: pamti tko dijeli, računa zvanja i belote-rebelote, prepoznaje dedans i litige, a za stolom vam preostaje samo igrati i izgovarati bodove.
+
+ŠTO RADI UMJESTO VAS
+• Automatsko bodovanje: upišete bodove jedne strane, ostatak dijeljenja pripada drugoj
+• Dedans: onaj tko je odabrao adut osvojio je manje, pa cijelo dijeljenje sa zvanjima ide protivnicima, a belote-rebelote ostaje onome tko ga je zvao
+• Litige: neriješeno se rješava po pravilu vašeg stola: prenosi se, ide protivnicima ili svatko zadrži svoje, uz napomenu prije spremanja
+• Zvanja: tierce, pedeset, sto, četiri dečka, četiri devetke, belote-rebelote i capot tipkama „−” i „+” ili kotačem od 162 do 822
+• Tko dijeli: oznaka „dijeli” prelazi sama, a strana lijevo od djelitelja već je odabrana kao ona koja bira adut; ako svi pasiraju, jedan dodir bilježi ponovno dijeljenje
+• Partije do 1000 ili 500, uz svaku stranu vidi se koliko još nedostaje
+
+VAŠ STOL, VAŠA PRAVILA
+• Dvoje ili troje, svatko za sebe, ili dvije ekipe po dvoje
+• Vlastita imena ili samo „Mi” i „Oni”
+• Zadnje dijeljenje poništava se jednim dodirom, a bilo koje drugo možete otvoriti, promijeniti ili obrisati; zbrojevi, djelitelj i pobjednik preračunavaju se
+• Pravila belotea ugrađena su, internet nije potreban
+
+PRAKTIČNO ZA STOLOM
+• Tamna i svijetla tema
+• Uspravna i vodoravna orijentacija; mobiteli i tableti
+• Sedam jezika: ukrajinski, engleski, francuski, bugarski, hrvatski, nizozemski i arapski
+• Radi bez interneta
+• Bez reklama, bez računa, bez praćenja: vaše igre ostaju na vašem mobitelu
+• Besplatno, a kod je otvoren
+
+Igrate deberc, bugarski belot, belu, klaverjas, coinche ili baloot? Svaka igra iz ove obitelji ima svoju aplikaciju.
